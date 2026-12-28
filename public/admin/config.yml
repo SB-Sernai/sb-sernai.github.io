@@ -94,7 +94,7 @@ collections:
         buttons: [bold, italic, link, heading-two, heading-three, bulleted-list, numbered-list, quote]
         editor_components: [image]
         # Be antraštės ir nuorodos: jas CMS rašo HTML žymomis, o tokių nuotraukų „Astro“ neapdorotų
-        image_fields: [src, { name: alt, label: Nuotraukos aprašymas }]
+        image_fields: [{ name: src, label: Nuotrauka }, { name: alt, label: Nuotraukos aprašymas }]
 
   - name: renginiai
     label: Renginiai
@@ -171,7 +171,7 @@ collections:
         choose_url: false
         hint: Galite įkelti kelias iš karto. Pirmoji tampa albumo viršeliu.
         fields:
-          - { name: nuotrauka, property: src }
+          - { name: nuotrauka, property: src, label: Nuotrauka }
           - { name: aprasymas, property: caption, label: Aprašymas }
 
 collection_groups:
