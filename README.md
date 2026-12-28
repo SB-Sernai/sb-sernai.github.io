@@ -17,3 +17,5 @@ Reikia „Node.js“ 24 arba naujesnės versijos.
 | `npm run test:ekranai` | išvaizdos ir sąveikos testai visuose ekranų pločiuose |
 
 Techninės taisyklės ir susitarimai – [CLAUDE.md](CLAUDE.md).
+
+<!-- Foninio siuntimo bandymas -->
