@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="lt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Turinio valdymas – Sodininkų bendrija „Šernai“</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      #kraunasi { position: fixed; inset: 0; display: grid; place-content: center; padding: 1rem; text-align: center; color-scheme: light dark; background: Canvas; color: CanvasText; font: 18px/1.5 system-ui; }
+      #kraunasi .letai { visibility: hidden; animation: rodyti 0s 10s forwards; }
+      @keyframes rodyti { to { visibility: visible; } }
+      body:has(.app-shell) #kraunasi { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="kraunasi">
+      <p>Kraunamas turinio valdymas…</p>
+      <p class="letai">Kraunasi ilgiau nei įprastai. Patikrinkite interneto ryšį ir atnaujinkite puslapį.</p>
+    </div>
+    <!-- „Sveltia CMS“ versija užfiksuota, o failo turinys tikrinamas pagal kontrolinę sumą: šis langas
+         turi teisę keisti repozitoriją, todėl nepatikrintas kodas čia negali atsirasti.
+         Kaip atnaujinti – CLAUDE.md, skyrius „Administravimas“. -->
+    <script src="https://unpkg.com/@sveltia/cms@5.26.1/dist/sveltia-cms.js" integrity="sha384-7hfFSCfS/2Qe5QzusSV8Ez7znAchBSTJbBJGc81ttgtzJKbprPZRnuY89o3LsW0p" crossorigin="anonymous"></script>
+    <script src="./papildymai.js"></script>
+  </body>
+</html>

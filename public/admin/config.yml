@@ -1,0 +1,404 @@
+# „Sveltia CMS“ konfigūracija (https://sveltiacms.app/en/docs).
+# Laukai turi sutapti su src/content.config.ts ir src/lib/duomenys.ts.
+# Etiketės ir užuominos – tai, ką mato valdybos narys: rašykite aiškiai ir lietuviškai.
+
+backend:
+  name: github
+  repo: SB-Sernai/sb-sernai.github.io
+  branch: main
+  # false – išsaugota iškart publikuojama, o viršuje atsiranda mygtukas „Publish Changes“:
+  # jis perkuria svetainę ir pasitikrina atliekų grafiką
+  skip_ci: false
+  auth_methods: [token]
+  commit_messages:
+    create: '{{collection}}: {{fields.pavadinimas | default(''{{slug}}'')}}'
+    update: '{{collection}} pakeista: {{fields.pavadinimas | default(''{{slug}}'')}}'
+    delete: '{{collection}} ištrinta: {{slug}}'
+    uploadMedia: 'Įkeltas failas: {{path}}'
+    updateMedia: 'Pakeistas failo aprašas: {{path}}'
+    deleteMedia: 'Ištrintas failas: {{path}}'
+
+site_url: https://sbsernai.lt
+display_url: https://sbsernai.lt
+logo:
+  src: /favicon.svg
+show_preview_links: false
+
+media_folder: public/dokumentai
+public_folder: /dokumentai
+
+media_libraries:
+  all:
+    max_file_size: 15728640 # 15 MB
+    slugify_filename: true
+    transformations:
+      # Telefonu darytos nuotraukos sumažinamos dar naršyklėje
+      raster_image: { format: webp, quality: 85, width: 2000, height: 2000 }
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  timezone: local
+
+# Tuščių laukų į failus nerašo – taip jų reikalauja turinio schemos
+output:
+  omit_empty_optional_fields: true
+
+editor:
+  preview: false
+
+collections:
+  - name: naujienos
+    label: Naujienos
+    label_singular: Naujiena
+    description: Bendrijos naujienos ir svarbūs pranešimai. Išsaugota naujiena svetainėje atsiranda per kelias minutes.
+    icon: newspaper
+    folder: src/content/naujienos
+    identifier_field: pavadinimas
+    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    summary: '{{data}} – {{pavadinimas}}'
+    sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
+    media_folder: nuotraukos
+    public_folder: ./nuotraukos
+    fields:
+      - { name: pavadinimas, label: Pavadinimas, widget: string }
+      - &data { name: data, label: Data, widget: datetime, type: date, format: YYYY-MM-DD, default: '{{now}}', hint: Paskelbimo data. }
+      - { name: santrauka, label: Trumpa santrauka, widget: text, required: false, maxlength: 220, hint: "Rodoma naujienų sąraše. Palikus tuščią, bus paimta teksto pradžia." }
+      - { name: nuotrauka, label: Nuotrauka, widget: image, required: false, hint: Nebūtina. }
+      - { name: nuotraukos_aprasymas, label: Nuotraukos aprašymas, widget: string, required: false, hint: Vienu sakiniu – kas matoma nuotraukoje. }
+      - { name: svarbu, label: Svarbus pranešimas, widget: boolean, default: false, hint: "Pažymėjus, naujiena rodoma raudonoje juostoje visų puslapių viršuje." }
+      - { name: svarbu_iki, label: Rodyti juostoje iki, widget: datetime, type: date, format: YYYY-MM-DD, required: false, hint: Palikus tuščią – 14 dienų nuo paskelbimo. }
+      - name: priedai
+        label: Priedai (PDF)
+        label_singular: Priedas
+        widget: list
+        required: false
+        hint: Dokumentai, kuriuos norite pridėti prie naujienos.
+        summary: '{{pavadinimas}}'
+        fields:
+          - { name: pavadinimas, label: Pavadinimas, widget: string }
+          - &pdf { name: failas, label: Failas (PDF), widget: file, accept: .pdf, choose_url: false, media_folder: /public/dokumentai, public_folder: /dokumentai, hint: Iki 15 MB. }
+      - { name: saltinis, label: Šaltinis, widget: hidden, default: svetaine }
+      - { name: fb_nuoroda, label: „Facebook“ įrašo adresas, widget: hidden, required: false, default: '' }
+      - &tekstas
+        name: body
+        label: Tekstas
+        widget: richtext
+        modes: [rich_text]
+        buttons: [bold, italic, link, heading-two, heading-three, bulleted-list, numbered-list, quote]
+        editor_components: [image]
+
+  - name: renginiai
+    label: Renginiai
+    label_singular: Renginys
+    description: Talkos, susirinkimai, šventės. Įvykę renginiai patys persikelia į skiltį „Įvykę“.
+    icon: event
+    folder: src/content/renginiai
+    identifier_field: pavadinimas
+    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    summary: '{{data}} – {{pavadinimas}}'
+    sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
+    media_folder: nuotraukos
+    public_folder: ./nuotraukos
+    fields:
+      - { name: pavadinimas, label: Pavadinimas, widget: string }
+      - { name: data, label: Data, widget: datetime, type: date, format: YYYY-MM-DD }
+      - name: laikas
+        label: Pradžios laikas
+        widget: string
+        required: false
+        hint: Pavyzdžiui, 11:00. Jei laikas nežinomas – palikite tuščią.
+        pattern: ['^([01]\d|2[0-3]):[0-5]\d$', 'Laiką įrašykite taip: 11:00']
+      - { name: vieta, label: Vieta, widget: string, required: false }
+      - { name: nuotrauka, label: Nuotrauka, widget: image, required: false, hint: Nebūtina. }
+      - { <<: *tekstas, label: Aprašymas }
+
+  - name: dokumentai
+    label: Dokumentai
+    label_singular: Dokumentas
+    description: PDF dokumentai nariams – įstatai, protokolai, blankai.
+    icon: description
+    folder: src/content/dokumentai
+    extension: yml
+    format: yaml
+    identifier_field: pavadinimas
+    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    summary: '{{data}} – {{pavadinimas}}'
+    sortable_fields: { fields: [data, pavadinimas, kategorija], default: { field: data, direction: descending } }
+    media_folder: /public/dokumentai
+    public_folder: /dokumentai
+    fields:
+      - { name: pavadinimas, label: Pavadinimas, widget: string, hint: "Taip, kaip turi matyti nariai, pvz., „2026 m. narių susirinkimo protokolas“." }
+      - name: kategorija
+        label: Kategorija
+        widget: select
+        options: [Įstatai ir taisyklės, Susirinkimų protokolai, Finansai ir mokesčiai, Blankai ir prašymai, Kita]
+      - { name: data, label: Dokumento data, widget: datetime, type: date, format: YYYY-MM-DD }
+      - { name: aprasymas, label: Trumpas aprašymas, widget: string, required: false, hint: Nebūtinas. }
+      - *pdf
+
+  - name: albumai
+    label: Nuotraukų albumai
+    label_singular: Nuotraukų albumas
+    description: Nuotraukos sumažinamos automatiškai – galite kelti tiesiai iš telefono.
+    icon: photo_library
+    folder: src/content/albumai
+    extension: yml
+    format: yaml
+    identifier_field: pavadinimas
+    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    summary: '{{data}} – {{pavadinimas}}'
+    sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
+    media_folder: nuotraukos
+    public_folder: ./nuotraukos
+    fields:
+      - { name: pavadinimas, label: Albumo pavadinimas, widget: string }
+      - { name: data, label: Data, widget: datetime, type: date, format: YYYY-MM-DD }
+      - { name: aprasymas, label: Aprašymas, widget: text, required: false }
+      - name: nuotraukos
+        label: Nuotraukos
+        label_singular: Nuotrauka
+        widget: list
+        hint: Galite įkelti kelias iš karto. Pirmoji tampa albumo viršeliu.
+        collapsed: auto
+        summary: '{{aprasymas}}'
+        thumbnail: nuotrauka
+        fields:
+          - { name: nuotrauka, label: Nuotrauka, widget: image }
+          - { name: aprasymas, label: Aprašymas, widget: string, required: false }
+
+collection_groups:
+  - name: atliekos
+    label: Atliekų grafikas
+    collections:
+      - name: atlieku-grafikai
+        label: Metų grafikai
+        label_singular: Metų grafikas
+        description: "Grafikas kasnakt atnaujinamas automatiškai iš „Gargždų švaros“. Norėdami atnaujinti dabar, viršuje spauskite „Publish Changes“. Ranka pildykite tik išjungę automatinį atnaujinimą nustatymuose."
+        icon: calendar_month
+        folder: src/content/atlieku-grafikai
+        extension: yml
+        format: yaml
+        identifier_field: metai
+        slug: '{{fields.metai}}'
+        summary: '{{metai}} m.'
+        fields:
+          - { name: metai, label: Metai, widget: number, value_type: int, min: 2020, max: 2100, unique: true, hint: "Pavyzdžiui, 2027." }
+          - name: menesiai
+            label: Mėnesiai
+            widget: object
+            fields:
+              - name: sausis
+                label: Sausis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: &dienos ['^[\d,;\s]*$', 'Įrašykite tik mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30'] }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: vasaris
+                label: Vasaris
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: kovas
+                label: Kovas
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: balandis
+                label: Balandis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: geguze
+                label: Gegužė
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: birzelis
+                label: Birželis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: liepa
+                label: Liepa
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: rugpjutis
+                label: Rugpjūtis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: rugsejis
+                label: Rugsėjis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: spalis
+                label: Spalis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: lapkritis
+                label: Lapkritis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+              - name: gruodis
+                label: Gruodis
+                widget: object
+                required: false
+                collapsed: auto
+                hint: "Įrašykite mėnesio dienas, atskirtas kableliais, pvz.: 2, 16, 30. Jei tą mėnesį nevežama – palikite tuščią."
+                fields:
+                  - { name: komunalines, label: Komunalinės, widget: string, required: false, pattern: *dienos }
+                  - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
+                  - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
+                  - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
+          - { name: atnaujinta, label: Atnaujinta, widget: hidden, required: false }
+          - { name: saltinis, label: Šaltinis, widget: hidden, default: rankinis }
+    singletons:
+      - name: atlieku-nustatymai
+        label: Atliekų grafiko nustatymai
+        icon: tune
+        file: src/data/atliekos.yml
+        fields:
+          - { name: automatinis_atnaujinimas, label: Atnaujinti automatiškai iš „Gargždų švaros“, widget: boolean, default: true, hint: "Kol įjungta, grafikas kasnakt pasitikrinamas gargzdusvara.eu puslapyje, o ranka įvesti pakeitimai perrašomi. Išjunkite, jei norite grafiką tvarkyti patys." }
+          - { name: vietove, label: Vietovė „Gargždų švaros“ sąraše, widget: string, hint: "Turi tiksliai sutapti su pavadinimu jų puslapyje, pvz.: Žiaukų k." }
+          - { name: pastabos, label: Pastabos, label_singular: Pastaba, widget: list, required: false, hint: Rodomos po lentele ir spausdinamame grafike. }
+
+  - name: bendrija
+    label: Bendrijos duomenys
+    singletons:
+      - name: vanduo
+        label: Vandens tiekimas
+        icon: water_drop
+        file: src/data/vanduo.yml
+        fields:
+          - { name: sezonas_vyksta, label: Laistymo sezonas vyksta, widget: boolean, default: false, hint: "Išjungus, svetainėje rodoma, kad sezonas baigtas, o savaitės lentoje vandens laikas nerodomas." }
+          - { name: sezono_pastaba, label: Pastaba apie sezoną, widget: string, required: false, hint: "Pavyzdžiui: „Sezonas baigtas rugsėjo 14 d.“" }
+          - name: dienos
+            label: Tiekimo laikas
+            widget: object
+            fields:
+              - { name: pirmadienis, label: Pirmadienis, widget: string, required: false, hint: &laikas "Įrašykite laiką, pvz.: 10–12 val. Jei tą dieną vanduo netiekiamas – palikite tuščią." }
+              - { name: antradienis, label: Antradienis, widget: string, required: false, hint: *laikas }
+              - { name: treciadienis, label: Trečiadienis, widget: string, required: false, hint: *laikas }
+              - { name: ketvirtadienis, label: Ketvirtadienis, widget: string, required: false, hint: *laikas }
+              - { name: penktadienis, label: Penktadienis, widget: string, required: false, hint: *laikas }
+              - { name: sestadienis, label: Šeštadienis, widget: string, required: false, hint: *laikas }
+              - { name: sekmadienis, label: Sekmadienis, widget: string, required: false, hint: *laikas }
+          - { name: pastabos, label: Pastabos, label_singular: Pastaba, widget: list, required: false }
+      - name: kontaktai
+        label: Kontaktai
+        icon: contacts
+        file: src/data/kontaktai.yml
+        fields:
+          - name: asmenys
+            label: Kontaktiniai asmenys
+            label_singular: Asmuo
+            widget: list
+            summary: '{{pareigos}} {{vardas}}'
+            fields:
+              - { name: pareigos, label: Pareigos, widget: string }
+              - { name: vardas, label: Vardas ir pavardė, widget: string, required: false }
+              - { name: telefonas, label: Telefonas, widget: string, required: false, hint: "Pavyzdžiui, 0 646 92112." }
+              - { name: pastaba, label: Pastaba, widget: string, required: false }
+          - { name: valdyba, label: Valdybos nariai, label_singular: Valdybos narys, widget: list, required: false }
+          - { name: adresas, label: Buveinės adresas, widget: string }
+          - { name: zemelapio_nuoroda, label: "Nuoroda į žemėlapį (palikus tuščią, sukuriama iš adreso)", widget: string, required: false }
+          - { name: mokestiniai_lapai, label: Mokestinių lapų atsiėmimas, widget: text, required: false }
+          - { name: gavejas, label: Gavėjas, widget: string }
+          - { name: banko_saskaita, label: Banko sąskaita, widget: string }
+          - { name: bankas, label: Bankas, widget: string }
+          - { name: imones_kodas, label: Juridinio asmens kodas, widget: string }
+          - { name: epastas, label: El. paštas, widget: string }
+          - { name: facebook, label: „Facebook“ puslapio adresas, widget: string, required: false }
+      - name: svetaine
+        label: Svetainės nustatymai
+        icon: settings
+        file: src/data/svetaine.yml
+        fields:
+          - { name: aprasas, label: Svetainės aprašymas paieškos sistemoms, widget: text }
+          - { name: savaites_tekstas, label: Sakinys šalia antraštės „Ši savaitė bendrijoje“, widget: text, required: false }
+          - { name: facebook_rodyti, label: Rodyti „Facebook“ bloką, widget: boolean, default: true }
+    collections:
+      - name: puslapiai
+        label: Puslapiai
+        label_singular: Puslapis
+        description: Papildomi puslapiai, pvz., „Privatumas“. Puslapio adresas sudaromas iš pavadinimo.
+        icon: article
+        folder: src/content/puslapiai
+        identifier_field: pavadinimas
+        slug: '{{fields.pavadinimas}}'
+        summary: '{{pavadinimas}}'
+        fields:
+          - { name: pavadinimas, label: Pavadinimas, widget: string }
+          - { name: aprasas, label: Aprašas paieškos sistemoms, widget: text, required: false }
+          - { name: rodyti_porasteje, label: Rodyti poraštėje, widget: boolean, default: false, hint: "Pažymėjus, nuoroda į puslapį atsiranda svetainės apačioje." }
+          - { <<: *tekstas }
