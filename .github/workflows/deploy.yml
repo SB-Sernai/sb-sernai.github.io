@@ -1,0 +1,67 @@
+name: Svetainės publikavimas
+
+on:
+  push:
+    branches: [main]
+  # Mygtukas „Publish Changes“ administravimo lange
+  repository_dispatch:
+    types: [sveltia-cms-publish]
+  # Paleidimas ranka: Actions → Svetainės publikavimas → Run workflow
+  workflow_dispatch:
+  # Iškart po vidurnakčio Lietuvos laiku: 21:10 UTC vasarą, 22:10 UTC žiemą
+  schedule:
+    - cron: '10 21 * * *'
+    - cron: '10 22 * * *'
+
+# Vienu metu vykdomas tik vienas publikavimas; pradėtas darbas nenutraukiamas
+concurrency:
+  group: publikavimas
+  cancel-in-progress: false
+
+jobs:
+  kurimas:
+    name: Kūrimas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # atnaujintam atliekų grafikui įrašyti
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      # Įprastai išsaugant turinį (push) grafikas netikrinamas: naujienos paskelbimas
+      # neturi priklausyti nuo svetimo puslapio
+      - name: Atliekų grafiko atnaujinimas
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: |
+          npm ci --omit=dev --no-audit --no-fund
+          npm run grafikas
+          if [ -z "$(git status --porcelain src/content/atlieku-grafikai)" ]; then exit 0; fi
+          git config user.name 'SB Šernai svetainė'
+          git config user.email '374655440+SB-Sernai@users.noreply.github.com'
+          git add src/content/atlieku-grafikai
+          git commit -m 'Atliekų grafikas atnaujintas iš gargzdusvara.eu'
+          if ! { git pull --rebase && git push; }; then
+            git rebase --abort 2>/dev/null || true
+            echo '::warning title=Atliekų grafikas::Nepavyko įrašyti atnaujinto grafiko į repozitoriją – svetainė kuriama su naujais duomenimis, įrašyti bus bandoma kitą naktį'
+          fi
+
+      - name: Svetainės kūrimas
+        uses: withastro/action@v6
+
+  publikavimas:
+    name: Publikavimas
+    needs: kurimas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
