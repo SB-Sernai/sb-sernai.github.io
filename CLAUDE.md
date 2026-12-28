@@ -29,6 +29,8 @@ public/admin/     „Sveltia CMS“
 public/dokumentai/      įkelti PDF
 scripts/          importas, nuorodų patikra
 tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright“
+tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvotas)
+.github/workflows/  deploy.yml – testai, kūrimas, publikavimas; naktinis.yml – planas
 ```
 
 ## Turinio modelis
@@ -36,9 +38,16 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Laukas keičiamas trijose vietose kartu: `src/content.config.ts` (arba `src/lib/duomenys.ts`), `public/admin/config.yml` ir jį rodantis puslapis.
 - Schemos tyčia atlaidžios: valdybos nario klaida neturi sustabdyti kūrimo. Netinkama reikšmė laikoma neįvesta, įrašas be pavadinimo ar datos, dingęs PDF ar nuotrauka praleidžiami, o apie tai įspėjama (`ispeti()`; „Actions“ lange – geltonas pranešimas).
 - Nuotraukos laikomos prie kolekcijos (`src/content/<kolekcija>/nuotraukos/`) ir sumažinamos kuriant. PDF – `public/dokumentai/`.
+- Iš `public/dokumentai/` publikuojami tik failai, į kuriuos nurodo bent vienas sukurtas puslapis (sąrašas, priedas, nuoroda tekste). Kiti iš `dist/` pašalinami, o jų vardai išvedami „Actions“ lange (`src/lib/publikuojami-dokumentai.ts`). Taip ištrinto įrašo dokumentas nebeatsidaro tiesiogine nuoroda. Repozitorijoje failai lieka – ten jų automatiškai netrinti.
 - Naujienos ir renginio failo vardas – `YYYY-MM-DD-pavadinimas`; jis yra ir puslapio adresas, todėl vėliau nekeičiamas.
 - Laisvo puslapio (`puslapiai`) vardas negali sutapti su esamu skyriumi – toks praleidžiamas.
 - Kabutės lietuviškos: „…“. Neskaidomus tarpus („14 d.“, brūkšniai) deda `tarpai()` iš `src/lib/tekstas.ts`; straipsnių tekstui – `astro.config.mjs` įskiepis.
+
+## Testai
+
+- `npm test` vykdomas ir „Actions“ prieš kiekvieną publikavimą: nepraėjus – nepublikuojama. Todėl testai negali priklausyti nuo to, ką galima pakeisti per `/admin` (`src/content`, `src/data`, `public/dokumentai`), nuo šios dienos datos ir nuo tinklo. Turinį imti iš `tests/pavyzdziai/turinys`, datą perduoti.
+- Jei po kodo pakeitimo testai nepraėjo, stovi ir administratoriaus publikavimas – taisyti iškart.
+- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje.
 
 ## Datos
 
@@ -48,7 +57,9 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 
 ## Atliekų grafikas
 
-- `scripts/atnaujinti-atlieku-grafika.mjs` paleidžiamas kasnakt, mygtuku „Publish Changes“ ir ranka paleidus darbą, bet ne siunčiant pakeitimus (`push`).
+- `scripts/atnaujinti-atlieku-grafika.mjs` paleidžiamas kasnakt ir ranka paleidus darbą. Siunčiant pakeitimus (`push`) – tik jei tame siuntime pasikeitė `src/data/atliekos.yml` (lyginama siuntimo pradžia su pabaiga, todėl įrašų gali būti keli).
+- Administratorius patikrinimo paprašo nustatymų lauku `patikrinti_dabar`: „Now“ → „Save“. Reikšmės niekas neskaito, svarbus tik failo pasikeitimas.
+- Importo įrašas siunčiamas su `GITHUB_TOKEN` ir keičia tik `src/content/atlieku-grafikai`, todėl ciklo nesukelia.
 - Skriptas visada baigia sėkmingai. Turimų duomenų neperrašo, jei rūšies užklausa nepavyko, datų negauta arba einamiesiems ar būsimiems metams jų perpus mažiau. Praėję metai – archyvas.
 - Tipas `plastikas_popietius` šaltinyje parašytas su klaida – taip ir siunčiama.
 - Šaltinio neapkrauti: 4 užklausos per paleidimą, tik `vietove` iš nustatymų. Testai naudoja įrašytus atsakymus (`tests/pavyzdziai/`).
@@ -66,7 +77,9 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 ## Administravimas
 
 - `public/admin/index.html` įkelia konkrečią „Sveltia CMS“ versiją su kontroline suma. Atnaujinant pakeisti abi vietas: versiją adrese ir `integrity` (`curl -s <adresas> | openssl dgst -sha384 -binary | openssl base64 -A`), tada išbandyti `/admin` ir perskaityti versijų pakeitimus.
-- `skip_ci: false`: išsaugota publikuojama iškart, o mygtukas „Publish Changes“ siunčia `repository_dispatch` (`sveltia-cms-publish`).
+- `skip_ci` nenurodyta tyčia: kiekvienas išsaugojimas publikuojamas, o mygtukas yra vienas – „Save“. Nurodžius bet kurią reikšmę, atsirastų „Publish Changes“ ir „Save without Publishing“, o mygtukas vadintųsi kitaip – tada taisyti ir užuominas.
+- Išjungta tai, ko valdybos nariui nereikia: peržiūra, antra skiltis, „AI Assistant“, adreso (`slug`) keitimas. „Save as Template…“ konfigūracija nepaslepiama.
+- Jungikliai (`boolean`) – su `required: false`, kitaip jie pažymimi raudona žvaigždute. Išjungtas jungiklis vis tiek įrašomas kaip `false`.
 - Failų vietos: nuotraukos – tik įrašo kataloge (`folders: [entry]`), PDF – tik `public/dokumentai` (`folders: [field, global]`). Be šių nuostatų naujienos PDF patektų tarp nuotraukų.
 - Nuotraukos tekste – be antraštės ir nuorodos (`image_fields`): jas CMS rašo HTML žymomis, o tokių nuotraukų „Astro“ neapdoroja.
 - Išbandyti be prisijungimo: `npm run dev` → `/admin/index.html` → „Work with Local Repository“ (Chrome arba Edge); po bandymo pakeitimus atšaukti.
@@ -74,4 +87,8 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 
 ## Publikavimas
 
-`.github/workflows/deploy.yml`: `push` į `main`, „Publish Changes“, rankinis paleidimas ir kasnakt 21:10 ir 22:10 UTC (po vidurnakčio Lietuvos laiku vasarą ir žiemą). Siunčiama tik į `main`, niekada `--force`, prieš tai – `git pull --rebase`, nes turinį gali būti pakeitęs administratorius.
+- `deploy.yml` – `push` į `main`, rankinis paleidimas ir iškvietimas iš `naktinis.yml`. Eiga: testai → (jei reikia) atliekų grafikas → kūrimas → publikavimas.
+- `naktinis.yml` – kasnakt 21:10 ir 22:10 UTC (po vidurnakčio Lietuvos laiku vasarą ir žiemą) iškviečia `deploy.yml`.
+- `schedule` į `deploy.yml` nekelti. Po 60 dienų be veiklos „GitHub“ viešoje repozitorijoje išjungia visą darbą, kuriame yra `schedule`, tad po ramios žiemos nebeveiktų ir publikavimas išsaugojus. Išjungtą `naktinis.yml` po pirmo siuntimo vėl įjungia `deploy.yml` darbas „Naktinio darbo patikra“.
+- `queue: max` reikalingas: be jo laukiantis darbas atšaukiamas atsiradus naujesniam, ir prašymas patikrinti grafiką dingtų.
+- Siunčiama tik į `main`, niekada `--force`, prieš tai – `git pull --rebase`, nes turinį gali būti pakeitęs administratorius.
