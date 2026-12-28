@@ -3,6 +3,7 @@ asmenys:
     vardas: Antanas Levickas
     telefonas: 0 646 92112
   - pareigos: Buhalterė
+    vardas: Ona Sadauskienė
     telefonas: 0 673 34280
     pastaba: Kas antrą šeštadienį budi bendrijos būstinėje.
   - pareigos: Santechnikas
@@ -18,6 +19,6 @@ mokestiniai_lapai: Antradieniais, ketvirtadieniais 9–13 val. ir šeštadieniai
 gavejas: Sodininkų bendrija „Šernai“
 banko_saskaita: LT05 7300 0100 0232 7966
 bankas: Swedbank
-imones_kodas: "163672133"
+imones_kodas: '163672133'
 epastas: sernai.valdyba@gmail.com
 facebook: https://www.facebook.com/SodininkuBendrijaSernai
