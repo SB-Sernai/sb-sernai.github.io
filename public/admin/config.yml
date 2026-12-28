@@ -28,6 +28,12 @@ media_folder: public/dokumentai
 public_folder: /dokumentai
 
 media_libraries:
+  # Svetimų nuotraukų bibliotekos ir paveikslėlių kūrimas čia nereikalingi – tik painiotų
+  stock_assets: false
+  image_creation: false
+  default:
+    config:
+      folders: [entry] # nuotraukos – tik šalia savo įrašo
   all:
     max_file_size: 15728640 # 15 MB
     slugify_filename: true
@@ -64,7 +70,7 @@ collections:
       - { name: pavadinimas, label: Pavadinimas, widget: string }
       - &data { name: data, label: Data, widget: datetime, type: date, format: YYYY-MM-DD, default: '{{now}}', hint: Paskelbimo data. }
       - { name: santrauka, label: Trumpa santrauka, widget: text, required: false, maxlength: 220, hint: "Rodoma naujienų sąraše. Palikus tuščią, bus paimta teksto pradžia." }
-      - { name: nuotrauka, label: Nuotrauka, widget: image, required: false, hint: Nebūtina. }
+      - { name: nuotrauka, label: Nuotrauka, widget: image, required: false, choose_url: false, hint: Nebūtina. }
       - { name: nuotraukos_aprasymas, label: Nuotraukos aprašymas, widget: string, required: false, hint: Vienu sakiniu – kas matoma nuotraukoje. }
       - { name: svarbu, label: Svarbus pranešimas, widget: boolean, default: false, hint: "Pažymėjus, naujiena rodoma raudonoje juostoje visų puslapių viršuje." }
       - { name: svarbu_iki, label: Rodyti juostoje iki, widget: datetime, type: date, format: YYYY-MM-DD, required: false, hint: Palikus tuščią – 14 dienų nuo paskelbimo. }
@@ -77,9 +83,9 @@ collections:
         summary: '{{pavadinimas}}'
         fields:
           - { name: pavadinimas, label: Pavadinimas, widget: string }
-          - &pdf { name: failas, label: Failas (PDF), widget: file, accept: .pdf, choose_url: false, media_folder: /public/dokumentai, public_folder: /dokumentai, hint: Iki 15 MB. }
+          - &pdf { name: failas, label: Failas (PDF), widget: file, accept: .pdf, choose_url: false, media_folder: /public/dokumentai, public_folder: /dokumentai, hint: Iki 15 MB., media_libraries: { default: { config: { folders: [field, global] } } } }
       - { name: saltinis, label: Šaltinis, widget: hidden, default: svetaine }
-      - { name: fb_nuoroda, label: „Facebook“ įrašo adresas, widget: hidden, required: false, default: '' }
+      - { name: fb_nuoroda, label: „Facebook“ įrašo adresas, widget: hidden, default: '' }
       - &tekstas
         name: body
         label: Tekstas
@@ -87,6 +93,8 @@ collections:
         modes: [rich_text]
         buttons: [bold, italic, link, heading-two, heading-three, bulleted-list, numbered-list, quote]
         editor_components: [image]
+        # Be antraštės ir nuorodos: jas CMS rašo HTML žymomis, o tokių nuotraukų „Astro“ neapdorotų
+        image_fields: [src, { name: alt, label: Nuotraukos aprašymas }]
 
   - name: renginiai
     label: Renginiai
@@ -110,7 +118,7 @@ collections:
         hint: Pavyzdžiui, 11:00. Jei laikas nežinomas – palikite tuščią.
         pattern: ['^([01]\d|2[0-3]):[0-5]\d$', 'Laiką įrašykite taip: 11:00']
       - { name: vieta, label: Vieta, widget: string, required: false }
-      - { name: nuotrauka, label: Nuotrauka, widget: image, required: false, hint: Nebūtina. }
+      - { name: nuotrauka, label: Nuotrauka, widget: image, required: false, choose_url: false, hint: Nebūtina. }
       - { <<: *tekstas, label: Aprašymas }
 
   - name: dokumentai
@@ -155,17 +163,16 @@ collections:
       - { name: pavadinimas, label: Albumo pavadinimas, widget: string }
       - { name: data, label: Data, widget: datetime, type: date, format: YYYY-MM-DD }
       - { name: aprasymas, label: Aprašymas, widget: text, required: false }
+      # Kelios nuotraukos keliamos iš karto; kiekviena saugoma kaip { nuotrauka, aprasymas }
       - name: nuotraukos
         label: Nuotraukos
-        label_singular: Nuotrauka
-        widget: list
+        widget: image
+        multiple: true
+        choose_url: false
         hint: Galite įkelti kelias iš karto. Pirmoji tampa albumo viršeliu.
-        collapsed: auto
-        summary: '{{aprasymas}}'
-        thumbnail: nuotrauka
         fields:
-          - { name: nuotrauka, label: Nuotrauka, widget: image }
-          - { name: aprasymas, label: Aprašymas, widget: string, required: false }
+          - { name: nuotrauka, property: src }
+          - { name: aprasymas, property: caption, label: Aprašymas }
 
 collection_groups:
   - name: atliekos
@@ -320,7 +327,7 @@ collection_groups:
                   - { name: plastikas_popierius, label: Plastikas-popierius, widget: string, required: false, pattern: *dienos }
                   - { name: stiklas, label: Stiklas, widget: string, required: false, pattern: *dienos }
                   - { name: zaliosios, label: Žaliosios, widget: string, required: false, pattern: *dienos }
-          - { name: atnaujinta, label: Atnaujinta, widget: hidden, required: false }
+          - { name: atnaujinta, label: Atnaujinta, widget: hidden }
           - { name: saltinis, label: Šaltinis, widget: hidden, default: rankinis }
     singletons:
       - name: atlieku-nustatymai
@@ -387,6 +394,8 @@ collection_groups:
           - { name: aprasas, label: Svetainės aprašymas paieškos sistemoms, widget: text }
           - { name: savaites_tekstas, label: Sakinys šalia antraštės „Ši savaitė bendrijoje“, widget: text, required: false }
           - { name: facebook_rodyti, label: Rodyti „Facebook“ bloką, widget: boolean, default: true }
+  - name: kiti-puslapiai
+    label: Kiti puslapiai
     collections:
       - name: puslapiai
         label: Puslapiai
