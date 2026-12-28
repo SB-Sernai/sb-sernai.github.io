@@ -3,20 +3,18 @@ name: Svetainės publikavimas
 on:
   push:
     branches: [main]
-  # Mygtukas „Publish Changes“ administravimo lange
-  repository_dispatch:
-    types: [sveltia-cms-publish]
   # Paleidimas ranka: Actions → Svetainės publikavimas → Run workflow
   workflow_dispatch:
-  # Iškart po vidurnakčio Lietuvos laiku: 21:10 UTC vasarą, 22:10 UTC žiemą
-  schedule:
-    - cron: '10 21 * * *'
-    - cron: '10 22 * * *'
+  # Kasnakt šį darbą iškviečia naktinis.yml
+  workflow_call:
 
-# Vienu metu vykdomas tik vienas publikavimas; pradėtas darbas nenutraukiamas
+# Vienu metu vykdomas tik vienas publikavimas; pradėtas darbas nenutraukiamas.
+# queue: max – laukiantys darbai neatšaukiami: kitaip greitai išsaugojus dar ką nors
+# dingtų ką tik paprašytas atliekų grafiko patikrinimas
 concurrency:
   group: publikavimas
   cancel-in-progress: false
+  queue: max
 
 jobs:
   kurimas:
@@ -30,13 +28,44 @@ jobs:
         with:
           ref: main
 
-      # Įprastai išsaugant turinį (push) grafikas netikrinamas: naujienos paskelbimas
-      # neturi priklausyti nuo svetimo puslapio
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Priklausomybės
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      # Testai naudoja savo bandomąjį turinį (tests/pavyzdziai), todėl klaida administratoriaus
+      # turinyje publikavimo nestabdo, o klaida kode – sustabdo
+      - name: Testai
+        run: npm test
+
+      # Išsaugojus turinį (push) svetimas puslapis be reikalo neapkraunamas ir naujienos paskelbimas
+      # nuo jo nepriklauso. Išimtis – tame siuntime (jame gali būti keli įrašai) pasikeitė
+      # src/data/atliekos.yml: administravimo lange tai laukas „Patikrinti grafiką dabar“
+      - name: Ar tikrinti atliekų grafiką
+        id: grafikas
+        env:
+          PRIES: ${{ github.event.before }}
+          PO: ${{ github.sha }}
+        run: |
+          tikrinti=ne
+          if [ "$GITHUB_EVENT_NAME" != push ]; then
+            tikrinti=taip
+          elif git fetch --quiet --depth=1 origin "$PRIES" "$PO"; then
+            git diff --quiet "$PRIES" "$PO" -- src/data/atliekos.yml || tikrinti=taip
+          else
+            echo 'Nepavyko palyginti su ankstesne būsena – grafikas bus patikrintas naktį'
+          fi
+          echo "Tikrinti: $tikrinti"
+          echo "tikrinti=$tikrinti" >> "$GITHUB_OUTPUT"
+
+      # Įrašas siunčiamas su GITHUB_TOKEN, todėl naujo publikavimo nesukelia
       - name: Atliekų grafiko atnaujinimas
-        if: github.event_name != 'push'
+        if: steps.grafikas.outputs.tikrinti == 'taip'
         continue-on-error: true
         run: |
-          npm ci --omit=dev --no-audit --no-fund
           npm run grafikas
           if [ -z "$(git status --porcelain src/content/atlieku-grafikai)" ]; then exit 0; fi
           git config user.name 'SB Šernai svetainė'
@@ -65,3 +94,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # Jei 60 dienų niekas nekeista, „GitHub“ išjungia naktinis.yml. Vos kas nors ką nors
+  # išsaugo, jis čia vėl įjungiamas. Ranka išjungtas darbas neliečiamas
+  naktinis:
+    name: Naktinio darbo patikra
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Įjungti, jei „GitHub“ išjungė dėl neveiklumo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          busena=$(gh api "repos/$GH_REPO/actions/workflows/naktinis.yml" --jq .state)
+          echo "Būsena: $busena"
+          if [ "$busena" = disabled_inactivity ]; then
+            gh workflow enable naktinis.yml
+            echo '::notice title=Naktinis darbas::„GitHub“ buvo jį išjungęs dėl neveiklumo – vėl įjungtas'
+          fi
