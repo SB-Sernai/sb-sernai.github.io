@@ -1,0 +1,50 @@
+/* Vidinių nuorodų patikra sukurtoje svetainėje: ar yra visi puslapiai, failai ir žymos (#…).
+   Paleidimas: npm run nuorodos [katalogas] – į tinklą nesikreipiama. */
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+const saknis = path.resolve(process.argv[2] ?? 'dist');
+const SVETAINE = 'https://sbsernai.lt';
+const failai = readdirSync(saknis, { recursive: true }).map((f) => path.join(saknis, String(f)));
+const puslapiai = failai.filter((f) => f.endsWith('.html') && !f.includes(`${path.sep}admin${path.sep}`));
+const turinys = new Map(puslapiai.map((f) => [f, readFileSync(f, 'utf8')]));
+const atkoduoti = (t) => t.replaceAll('&amp;', '&').replaceAll('&#38;', '&').replaceAll('&quot;', '"');
+
+function rasti(kelias) {
+  const f = path.join(saknis, decodeURIComponent(kelias));
+  if (existsSync(f) && statSync(f).isFile()) return f;
+  const i = path.join(f, 'index.html');
+  // Nuoroda be pasvirojo brūkšnio gale veiktų tik per nukreipimą – laikoma klaida
+  return kelias.endsWith('/') && existsSync(i) ? i : null;
+}
+
+const klaidos = new Set();
+let patikrinta = 0;
+for (const [f, h] of turinys) {
+  const puslapis = `/${path.relative(saknis, f).replaceAll(path.sep, '/').replace(/index\.html$/, '')}`;
+  const adresai = [
+    ...[...h.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => atkoduoti(m[1])).filter((a) => !/^(?!https:\/\/sbsernai\.lt)[a-z]+:/i.test(a)),
+    // Bendrinimo žymos (og:image, og:url)
+    ...[...h.matchAll(/\scontent="(https:\/\/sbsernai\.lt[^"]*)"/g)].map((m) => atkoduoti(m[1])),
+    ...[...h.matchAll(/\s(?:data-)?srcset="([^"]*)"/g)].flatMap((m) => atkoduoti(m[1]).split(/,\s+/).map((x) => x.trim().split(/\s+/)[0])),
+  ];
+  for (const a of adresai) {
+    if (!a) continue;
+    patikrinta++;
+    const u = new URL(a, SVETAINE + puslapis);
+    const tikslas = rasti(u.pathname);
+    if (!tikslas) klaidos.add(`${puslapis}: nutrūkusi nuoroda ${a}`);
+    else if (u.hash && !(turinys.get(tikslas) ?? '').includes(`id="${decodeURIComponent(u.hash.slice(1))}"`)) {
+      klaidos.add(`${puslapis}: puslapyje nėra žymos ${a}`);
+    }
+  }
+}
+const zemelapis = failai.filter((f) => /sitemap-\d+\.xml$/.test(f)).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
+for (const a of zemelapis) {
+  patikrinta++;
+  if (!rasti(new URL(a).pathname)) klaidos.add(`sitemap: nėra puslapio ${a}`);
+  if (a.includes('/admin')) klaidos.add(`sitemap: neturi būti ${a}`);
+}
+for (const k of klaidos) console.error(k);
+console.log(`Patikrinta: ${turinys.size} puslapių, ${patikrinta} nuorodų; nutrūkusių: ${klaidos.size}`);
+process.exitCode = klaidos.size ? 1 : 0;

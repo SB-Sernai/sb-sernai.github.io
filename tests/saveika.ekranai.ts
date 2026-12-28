@@ -1,0 +1,165 @@
+/* Sąveika telefono dydžiu ir vaizdas be JavaScript */
+import { expect, test } from '@playwright/test';
+
+const TELEFONAS = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+test.describe('telefonas', () => {
+  test.use(TELEFONAS);
+
+  test('pirmame ekrane – data ir du svarbiausi faktai', async ({ page }) => {
+    // Svarbaus pranešimo juosta būna retai, todėl tikrinama be jos
+    await page.goto('/');
+    await page.addStyleTag({ content: '.alert { display: none !important; }' });
+    await expect(page.locator('[data-siandien]')).toHaveText('Pirmadienis, liepos 27 d.');
+    for (const z of ['[data-siandien]', '[data-isvezimas]', '[data-vanduo]']) {
+      const r = await page.locator(z).boundingBox();
+      expect(r && r.y + r.height, z).toBeLessThanOrEqual(844);
+    }
+  });
+
+  test('meniu atidaromas, uždaromas mygtuku, „Esc“ ir pasirinkus punktą', async ({ page }) => {
+    await page.goto('/kontaktai/');
+    const mygtukas = page.getByRole('button', { name: 'Meniu' });
+    const punktas = page.locator('#meniu').getByRole('link', { name: 'Kontaktai' });
+    await expect(punktas).toBeHidden();
+    await expect(mygtukas).toHaveAttribute('aria-expanded', 'false');
+    await mygtukas.tap();
+    await expect(punktas).toBeVisible();
+    await expect(mygtukas).toHaveAttribute('aria-expanded', 'true');
+    await mygtukas.tap();
+    await expect(punktas).toBeHidden();
+    await mygtukas.tap();
+    await page.keyboard.press('Escape');
+    await expect(punktas).toBeHidden();
+    await expect(mygtukas).toBeFocused();
+    await mygtukas.tap();
+    await page.locator('#meniu').getByRole('link', { name: 'Galerija' }).tap();
+    await expect(page).toHaveURL(/\/galerija\/$/);
+    await expect(page.locator('#meniu')).toHaveAttribute('data-open', 'false');
+  });
+
+  test('sąskaitos numeris nukopijuojamas be tarpų', async ({ page, context, browserName }) => {
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.addInitScript(() => {
+      const w = window as unknown as { nukopijuota: string };
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => { w.nukopijuota = t; } } });
+    });
+    await page.goto('/kontaktai/');
+    const b = page.getByRole('button', { name: 'Kopijuoti sąskaitos numerį' });
+    await b.tap();
+    await expect(page.getByRole('button', { name: 'Nukopijuota' })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { nukopijuota: string }).nukopijuota)).toBe('LT057300010002327966');
+    await expect(b).toBeVisible({ timeout: 4000 });
+  });
+
+  test('dokumentų paieška nepaiso lietuviškų raidžių', async ({ page }) => {
+    await page.goto('/dokumentai/');
+    const laukas = page.getByLabel('Ieškoti dokumento');
+    await laukas.fill('istatai');
+    await expect(page.locator('.doc:visible')).toHaveCount(1);
+    await expect(page.locator('.doc:visible')).toContainText('Bandomieji įstatai');
+    await laukas.fill('tokio tikrai nera');
+    await expect(page.locator('.doc:visible')).toHaveCount(0);
+    await expect(page.getByRole('status')).toContainText('Tokio dokumento neradome');
+    await laukas.fill('');
+    await expect(page.locator('.doc:visible')).toHaveCount(4);
+  });
+
+  test('nuotraukų peržiūra: braukimas, mygtukai, klaviatūra, uždarymas', async ({ page }) => {
+    await page.goto('/galerija/2026-07-20-bandomasis/');
+    await page.locator('[data-nuotrauka]').first().tap();
+    const langas = page.getByRole('dialog');
+    const skaitiklis = page.locator('[data-skaitiklis]');
+    await expect(langas).toBeVisible();
+    await expect(skaitiklis).toHaveText('1 iš 5');
+    const braukti = (is: number, iki: number) => page.locator('.lightbox__fig').evaluate((e, [a, b]) => {
+      // „WebKit“ neleidžia kurti Touch objektų, todėl siunčiamas paprastas įvykis su tais pačiais laukais
+      const ivykis = (tipas: string, x: number, pabaiga: boolean): void => {
+        const t = { clientX: x, clientY: 400, identifier: 1, target: e };
+        e.dispatchEvent(Object.assign(new Event(tipas, { bubbles: true }), { touches: pabaiga ? [] : [t], changedTouches: [t] }));
+      };
+      ivykis('touchstart', a as number, false);
+      ivykis('touchend', b as number, true);
+    }, [is, iki]);
+    await braukti(300, 80);
+    await expect(skaitiklis).toHaveText('2 iš 5');
+    await braukti(80, 300);
+    await braukti(80, 300);
+    await expect(skaitiklis).toHaveText('5 iš 5');
+    await page.getByRole('button', { name: 'Kita nuotrauka' }).tap();
+    await expect(skaitiklis).toHaveText('1 iš 5');
+    await page.keyboard.press('ArrowRight');
+    await expect(skaitiklis).toHaveText('2 iš 5');
+    await expect(page.locator('[data-didele]')).toHaveJSProperty('complete', true);
+    expect(await page.locator('[data-didele]').evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(300);
+    for (const b of await langas.getByRole('button').all()) expect((await b.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await page.getByRole('button', { name: 'Uždaryti' }).tap();
+    await expect(langas).toBeHidden();
+    await expect(page.locator('[data-nuotrauka]').nth(1)).toBeFocused();
+    await page.locator('[data-nuotrauka]').first().tap();
+    await page.keyboard.press('Escape');
+    await expect(langas).toBeHidden();
+  });
+
+  test('„Facebook“ įkeliamas tik paspaudus', async ({ page }) => {
+    const uzklausos: string[] = [];
+    await page.route(/facebook\.com/, (r) => { uzklausos.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: '<p>Įskiepis</p>' }); });
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Atidaryti „Facebook“ puslapį' })).toBeVisible();
+    expect(uzklausos).toEqual([]);
+    await page.getByRole('button', { name: 'Rodyti naujausius įrašus čia' }).tap();
+    await expect(page.locator('.fb__frame')).toBeVisible();
+    await expect.poll(() => uzklausos.length).toBe(1);
+    expect(new URL(uzklausos[0] ?? '').searchParams.get('href')).toBe('https://www.facebook.com/SodininkuBendrijaSernai');
+    await expect(page.getByRole('link', { name: 'Atidaryti „Facebook“ puslapį' })).toBeVisible();
+  });
+
+  test('tekstą padidinus iki 200 % puslapis neslenka į šoną', async ({ page }) => {
+    for (const p of ['/', '/tvarkarasciai/', '/kontaktai/', '/dokumentai/', '/naujienos/2026-07-25-visi-laukai/']) {
+      await page.goto(p);
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), p).toBe(0);
+    }
+  });
+
+  test('telefonas, el. paštas ir adresas – vienu bakstelėjimu', async ({ page }) => {
+    await page.goto('/kontaktai/');
+    await expect(page.locator('a.person__tel').first()).toHaveAttribute('href', 'tel:+37064692112');
+    await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Rodyti žemėlapyje' })).toHaveAttribute('href', /^https:\/\//);
+  });
+});
+
+test.describe('be JavaScript', () => {
+  test.use({ ...TELEFONAS, javaScriptEnabled: false });
+  test('meniu išskleistas, neveikiantys valdikliai paslėpti, turinys matomas', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#meniu').getByRole('link', { name: 'Kontaktai' })).toBeVisible();
+    await expect(page.locator('.nav-toggle')).toBeHidden();
+    await expect(page.locator('.day')).toHaveCount(7);
+    await expect(page.locator('.js-only:visible')).toHaveCount(0);
+    await page.goto('/dokumentai/');
+    await expect(page.getByLabel('Ieškoti dokumento')).toBeHidden();
+    await expect(page.locator('.doc:visible')).toHaveCount(4);
+  });
+});
+
+test('pasikeitus datai naršyklė patikslina puslapį', async ({ page }) => {
+  // Kūrimo diena – 2026-07-27, o lankytojas atsiverčia 2026-08-02 (laikrodis – kitoje laiko juostoje)
+  await page.route(/\/(?:|tvarkarasciai\/|renginiai\/)$/, async (r) => {
+    const a = await r.fetch();
+    await r.fulfill({ response: a, body: (await a.text()).replace(/ data-fiksuota(="")?/, '') });
+  });
+  await page.clock.setFixedTime(new Date('2026-08-01T21:30:00Z'));
+  await page.goto('/');
+  await expect(page.locator('[data-siandien]')).toHaveText('Sekmadienis, rugpjūčio 2 d.');
+  await expect(page.locator('.day.is-today .day__num')).toHaveText('2');
+  await expect(page.locator('.day.is-past')).toHaveCount(6);
+  await expect(page.locator('[data-vanduo]')).toHaveText('10–12 val.');
+  await expect(page.locator('[data-artimiausi] .event:visible').first()).toContainText('Bandomasis renginys be laiko');
+  await page.goto('/renginiai/');
+  await expect(page.locator('[data-ivyke] .event').first()).toContainText('Bandomoji talka');
+  await page.goto('/tvarkarasciai/');
+  await expect(page.locator('[data-atliekos] tr.is-now th')).toHaveText('Rugpjūtis');
+  await expect(page.locator('[data-vanduo-lentele] tr.is-now th')).toHaveText('Sekmadienis');
+});

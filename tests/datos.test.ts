@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { arData, dienaKada, ilgaData, metaiMenuo, pirmadienis, pridetiDienu, savaitesDiena, siandienLietuvoje } from '../src/lib/datos.ts';
+import { failoDydis, istrauka, nuotrauku } from '../src/lib/tekstas.ts';
+import { telefonas } from '../src/lib/telefonas.ts';
+
+test('„šiandien“ skaičiuojama Lietuvos laiku ir vasarą, ir žiemą', () => {
+  assert.equal(siandienLietuvoje(new Date('2026-07-26T20:59:00Z')), '2026-07-26');
+  assert.equal(siandienLietuvoje(new Date('2026-07-26T21:10:00Z')), '2026-07-27');
+  assert.equal(siandienLietuvoje(new Date('2026-12-27T21:10:00Z')), '2026-12-27');
+  assert.equal(siandienLietuvoje(new Date('2026-12-27T22:10:00Z')), '2026-12-28');
+});
+
+test('datų veiksmai per mėnesių, metų ir laiko persukimo ribas', () => {
+  assert.equal(pridetiDienu('2026-12-31', 1), '2027-01-01');
+  assert.equal(pridetiDienu('2028-02-28', 1), '2028-02-29');
+  assert.equal(pridetiDienu('2026-03-28', 2), '2026-03-30');
+  assert.equal(pridetiDienu('2026-10-24', 2), '2026-10-26');
+  assert.equal(savaitesDiena('2026-07-27'), 0);
+  assert.equal(savaitesDiena('2027-01-03'), 6);
+  assert.equal(pirmadienis('2027-01-03'), '2026-12-28');
+  assert.equal(pirmadienis('2026-12-28'), '2026-12-28');
+  assert.ok(arData('2028-02-29'));
+  assert.ok(!arData('2027-02-29'));
+  assert.ok(!arData('2027-1-5'));
+});
+
+test('lietuviški datų užrašai', () => {
+  assert.equal(ilgaData('2026-09-14'), '2026 m. rugsėjo 14 d.');
+  assert.equal(metaiMenuo('2026-09-01'), '2026 m. rugsėjis');
+  assert.equal(dienaKada('2026-12-31'), 'ketvirtadienį');
+});
+
+test('telefonų numeriai', () => {
+  for (const [ivestas, nuoroda] of [
+    ['0 646 92112', 'tel:+37064692112'], ['+370 646 92112', 'tel:+37064692112'], ['8 646 92112', 'tel:+37064692112'],
+    ['064692112', 'tel:+37064692112'], ['0 46 123456', 'tel:+37046123456'],
+  ] as const) assert.equal(telefonas(ivestas).nuoroda, nuoroda, ivestas);
+  assert.equal(telefonas('0 646 92112').rodomas, '0 646 92112');
+});
+
+test('tekstai', () => {
+  assert.equal(nuotrauku(1), '1 nuotrauka');
+  assert.equal(nuotrauku(2), '2 nuotraukos');
+  assert.equal(nuotrauku(11), '11 nuotraukų');
+  assert.equal(nuotrauku(21), '21 nuotrauka');
+  assert.match(failoDydis(1_572_864), /^1,5\sMB$/);
+  const t = istrauka(`## Antraštė\n\n**Pirmas** [sakinys](https://pvz.lt). ${'žodis '.repeat(80)}`, 60);
+  assert.ok(t.length <= 61 && t.endsWith('…') && !/[*\[\]#]/.test(t), t);
+});
