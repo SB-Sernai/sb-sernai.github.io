@@ -1,0 +1,23 @@
+---
+import { SIANDIEN } from '../lib/aplinka.ts';
+import { dalys, didzioji, dienosVardas, ilgaData, trumpasMenuo } from '../lib/datos.ts';
+import { renginioAdresas, type Renginys } from '../lib/irasai.ts';
+import { istrauka } from '../lib/tekstas.ts';
+interface Props { renginys: Renginys; hidden?: boolean }
+const { renginys: r, hidden = false } = Astro.props;
+const iso = r.data.data;
+const kitiMetai = iso.slice(0, 4) !== SIANDIEN.slice(0, 4);
+const kada = [kitiMetai ? `${iso.slice(0, 4)} m.` : '', kitiMetai ? dienosVardas(iso) : didzioji(dienosVardas(iso)), r.data.laikas, r.data.vieta].filter(Boolean).join(', ');
+---
+<li class:list={['event', { 'is-past': iso < SIANDIEN }]} data-renginys={iso} hidden={hidden}>
+  <time class="event__date" datetime={iso}>
+    <span class="visually-hidden">{ilgaData(iso)}</span>
+    <span class="event__day" aria-hidden="true">{dalys(iso).diena}</span>
+    <span class="event__month" aria-hidden="true">{trumpasMenuo(iso)}</span>
+  </time>
+  <div>
+    <h3 class="event__title"><a href={renginioAdresas(r)}>{r.data.pavadinimas}</a></h3>
+    <p class="event__meta">{kada}</p>
+    <p class="event__text">{istrauka(r.body ?? '')}</p>
+  </div>
+</li>

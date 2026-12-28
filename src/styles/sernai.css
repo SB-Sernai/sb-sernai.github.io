@@ -1,0 +1,835 @@
+/* PASTABA Claude Code: tai etaloninis stilių failas. Šriftai „Besley" (antraštės) ir
+   „Source Sans 3" (tekstas) svetainėje turi būti talpinami savo serveryje (Fontsource arba
+   Astro šriftų API), poaibiai latin + latin-ext. Prototipo HTML failuose jie įterpti base64. */
+
+/* ==========================================================================
+   Sodininkų bendrija „Šernai" – dizaino sistema (etalonas Claude Code)
+   Idėja: svetainė = bendrijos savaitės lenta. Vizualinis motyvas – sklypų
+   planas (plonos linijos, bendros kraštinės) ir emaliuota sklypo lentelė.
+   ========================================================================== */
+
+/* 1. Kintamieji ------------------------------------------------------------ */
+:root {
+  /* Spalvos */
+  --emale: #1b4d3a;          /* emalės žalia – pagrindinė */
+  --emale-tamsi: #123528;    /* poraštė, paspaudimo būsenos */
+  --stiklas: #e8f0ea;        /* šiltnamio stiklo atspalvis – ramūs fonai */
+  --lapas: #ffffff;          /* puslapio fonas */
+  --dirva: #17241d;          /* pagrindinis tekstas */
+  --pilka: #55615a;          /* antrinis tekstas (6,6:1 ant balto) */
+  --linija: #cfd8d1;         /* sklypų plano linijos */
+  --medetka: #f2b807;        /* akcentas: „šiandien", aktyvus meniu */
+  --vanduo: #1668a8;         /* vandens informacija */
+  --svarbu: #b42318;         /* svarbūs pranešimai */
+  --svarbu-fonas: #fdeceb;
+
+  /* Atliekų rūšys – tikrų konteinerių spalvos */
+  --at-komunalines: #4a5560;
+  --at-plastikas: #dba900;
+  --at-stiklas: #2e8b57;
+  --at-zaliosios: #8a5a2b;
+
+  /* Šriftai */
+  --sriftas-antrastems: "Besley Variable", "Besley", Georgia, "Times New Roman", serif;
+  --sriftas-tekstui: "Source Sans 3 Variable", "Source Sans 3",
+    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Dydžių skalė (pagrindas 19px – skaitytojai dažnai vyresni) */
+  --t-xs: 0.8125rem;   /* 15.4px */
+  --t-sm: 0.9rem;      /* 17.1px */
+  --t-md: 1rem;        /* 19px   */
+  --t-lg: 1.1875rem;   /* 22.6px */
+  --t-xl: 1.4375rem;   /* 27.3px */
+  --t-2xl: 1.875rem;   /* 35.6px */
+  --t-3xl: clamp(2.1rem, 1.4rem + 3vw, 3.25rem);
+
+  /* Tarpai */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+
+  --plotis: 72rem;       /* turinio plotis */
+  --eilute: 40rem;       /* skaitomo teksto eilutės ilgis (~68 ženklai) */
+  --kampas: 4px;         /* kampai beveik statūs – kaip sklypų plane */
+}
+
+/* 2. Pagrindas ------------------------------------------------------------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html {
+  font-size: 118.75%; /* 19px */
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--lapas);
+  color: var(--dirva);
+  font-family: var(--sriftas-tekstui);
+  font-size: var(--t-md);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--sriftas-antrastems);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img, svg { display: block; max-width: 100%; }
+
+a {
+  color: var(--emale);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.18em;
+}
+a:hover { text-decoration-thickness: 0.16em; }
+
+:focus-visible {
+  outline: 3px solid var(--vanduo);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.wrap {
+  width: min(100% - 2.5rem, var(--plotis));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s-4);
+  top: -4rem;
+  z-index: 10;
+  padding: var(--s-2) var(--s-4);
+  background: var(--medetka);
+  color: var(--dirva);
+  font-weight: 700;
+}
+.skip-link:focus { top: var(--s-2); }
+
+/* 3. Antraštė --------------------------------------------------------------- */
+.site-header {
+  border-bottom: 1px solid var(--linija);
+  background: var(--lapas);
+}
+
+.site-header__in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-5);
+  min-height: 4.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--dirva);
+  text-decoration: none;
+}
+
+/* Emaliuota sklypo lentelė su dviem varžtais */
+.brand__plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 7px;
+  background: var(--emale);
+  box-shadow: inset 0 0 0 2px var(--emale), inset 0 0 0 3.5px #fff;
+  color: #fff;
+  font-family: var(--sriftas-antrastems);
+  font-weight: 800;
+  font-size: 1.45rem;
+  line-height: 1;
+  padding-bottom: 0.08em;
+}
+.brand__plate::before,
+.brand__plate::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+}
+.brand__plate::before { left: 7px; }
+.brand__plate::after { right: 7px; }
+
+.brand__text { display: grid; line-height: 1.1; }
+.brand__kind { font-size: var(--t-xs); color: var(--pilka); }
+.brand__name {
+  font-family: var(--sriftas-antrastems);
+  font-weight: 700;
+  font-size: var(--t-xl);
+  letter-spacing: -0.01em;
+}
+
+.nav-toggle {
+  display: none;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-4);
+  border: 2px solid var(--emale);
+  border-radius: var(--kampas);
+  background: var(--lapas);
+  color: var(--emale);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.site-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+}
+
+.site-nav__link {
+  display: block;
+  padding: var(--s-2) 0;
+  border-bottom: 3px solid transparent;
+  color: var(--dirva);
+  font-weight: 600;
+  font-size: var(--t-sm);
+  text-decoration: none;
+}
+.site-nav__link:hover { border-bottom-color: var(--linija); }
+.site-nav__link[aria-current="page"] { border-bottom-color: var(--medetka); }
+
+/* 4. Svarbus pranešimas ------------------------------------------------------ */
+.alert {
+  background: var(--svarbu-fonas);
+  border-bottom: 1px solid #f3c7c3;
+}
+.alert__in {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-4);
+  padding-block: var(--s-3);
+}
+.alert__tag {
+  flex: none;
+  padding: 0.05em 0.6em;
+  border-radius: var(--kampas);
+  background: var(--svarbu);
+  color: #fff;
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.alert__text { max-width: 60rem; }
+.alert__text a { color: var(--svarbu); font-weight: 700; white-space: nowrap; }
+
+/* 5. Savaitės lenta (pagrindinio puslapio „herojus") -------------------------- */
+.week {
+  background: var(--emale);
+  color: #fff;
+  padding-block: var(--s-7) var(--s-6);
+}
+
+.week__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-items: end;
+  gap: var(--s-4) var(--s-7);
+  margin-bottom: var(--s-5);
+}
+
+.week__today {
+  grid-column: 1 / -1;
+  color: var(--medetka);
+  font-weight: 700;
+  font-size: var(--t-lg);
+}
+.week__today::first-letter { text-transform: uppercase; }
+
+.week__title { font-size: var(--t-3xl); font-weight: 800; }
+.week__lead { color: #d9e6dd; }
+
+/* 7 dienos – 7 sklypai su bendromis kraštinėmis */
+.week__strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  border: 2px solid var(--emale-tamsi);
+  border-radius: var(--kampas);
+  background: var(--emale-tamsi);
+  overflow: hidden;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: 11.5rem;
+  padding: var(--s-3);
+  border-top: 6px solid transparent;
+  background: var(--lapas);
+  color: var(--dirva);
+}
+.day.is-past { background: #f1f4f1; color: var(--pilka); }
+.day.is-today { border-top-color: var(--medetka); }
+
+.day__head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0 var(--s-2);
+}
+.day__name { grid-column: 1 / -1; font-size: var(--t-sm); font-weight: 600; }
+.day__name::first-letter { text-transform: uppercase; }
+.day__num {
+  font-family: var(--sriftas-antrastems);
+  font-weight: 700;
+  font-size: var(--t-2xl);
+  line-height: 1.1;
+}
+.day__flag {
+  justify-self: start;
+  padding: 0 0.5em;
+  border-radius: var(--kampas);
+  background: var(--medetka);
+  color: var(--dirva);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.day__month { font-size: var(--t-xs); color: var(--pilka); }
+
+.day__items { display: grid; gap: var(--s-2); align-content: start; }
+.day__empty { display: none; font-size: var(--t-sm); color: var(--pilka); }
+
+/* Žymos: vanduo, atliekos, renginys */
+.chip {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  font-size: var(--t-sm);
+  line-height: 1.3;
+}
+.chip__dot {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 2px;
+  transform: translateY(0.02em);
+  background: currentColor;
+}
+.chip__text { display: flex; flex-wrap: wrap; column-gap: 0.3em; }
+.chip__value { white-space: nowrap; }
+.chip--water { color: var(--vanduo); font-weight: 600; }
+.chip--water .chip__dot { border-radius: 50% 50% 50% 0; transform: rotate(-45deg) translateY(-0.05em); }
+.chip--nowater { color: var(--pilka); }
+.chip--nowater .chip__dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; border-radius: 50%; }
+.chip--waste { font-weight: 600; }
+.day.is-past .chip--waste { font-weight: 400; }
+
+/* Atliekų rūšies žymeklis: spalva – žymeklyje, tekstas visada tamsus */
+.kind-dot { background: var(--pilka); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+.kind-dot[data-rusis="komunalines"] { background: var(--at-komunalines); }
+.kind-dot[data-rusis="plastikas_popierius"] { background: var(--at-plastikas); }
+.kind-dot[data-rusis="stiklas"] { background: var(--at-stiklas); }
+.kind-dot[data-rusis="zaliosios"] { background: var(--at-zaliosios); }
+
+.chip--event {
+  display: block;
+  padding: var(--s-1) var(--s-2);
+  border-left: 3px solid var(--emale);
+  background: var(--stiklas);
+  font-weight: 700;
+}
+.chip--event a { color: var(--dirva); }
+.chip--event small { display: block; font-size: var(--t-xs); font-weight: 400; color: var(--pilka); }
+
+/* Rami savaitė (ne sezono metu): langeliai žemi, po jais – trumpa pastaba */
+.week__strip.is-quiet .day { min-height: 0; }
+.week__quiet { margin-top: var(--s-3); color: #d9e6dd; }
+
+/* Du svarbiausi faktai – iškart po antrašte, dar prieš savaitės lentą:
+   telefone jie turi tilpti pirmame ekrane */
+.week__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4) var(--s-7);
+  margin-bottom: var(--s-5);
+}
+.week__fact dt { color: #b9cdbf; font-size: var(--t-sm); }
+.week__fact dd { font-size: var(--t-lg); font-weight: 700; }
+
+.week__more { margin-top: var(--s-5); }
+.week__more a { color: #fff; font-weight: 700; }
+
+/* 6. Skiltys ---------------------------------------------------------------- */
+.section { padding-block: var(--s-7); }
+.section--tint { background: var(--stiklas); }
+.section--line { border-top: 1px solid var(--linija); }
+
+.section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  margin-bottom: var(--s-5);
+}
+.section__title { font-size: var(--t-2xl); }
+.section__all { font-weight: 700; }
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--s-7);
+}
+
+/* 7. Naujienos -------------------------------------------------------------- */
+.news-item { padding-block: var(--s-5); border-top: 1px solid var(--linija); }
+.news-item:first-child { padding-top: 0; border-top: 0; }
+.news-item__date { color: var(--pilka); font-size: var(--t-sm); }
+.news-item__title { margin-block: var(--s-1) var(--s-2); font-size: var(--t-xl); }
+.news-item__title a { color: var(--dirva); text-decoration: none; }
+.news-item__title a:hover { text-decoration: underline; text-decoration-color: var(--medetka); text-decoration-thickness: 3px; }
+.news-item__text { max-width: var(--eilute); }
+.news-item--lead .news-item__title { font-size: var(--t-2xl); }
+
+.tag {
+  display: inline-block;
+  margin-left: var(--s-2);
+  padding: 0 0.5em;
+  border-radius: var(--kampas);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  vertical-align: 0.15em;
+}
+.tag--svarbu { background: var(--svarbu); color: #fff; }
+.tag--fb { background: var(--stiklas); color: var(--emale); }
+
+/* 8. Renginiai -------------------------------------------------------------- */
+.event {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: var(--s-4);
+  padding-block: var(--s-4);
+  border-top: 1px solid var(--linija);
+}
+.event:first-child { padding-top: 0; border-top: 0; }
+.event__date {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: var(--s-2) 0;
+  border: 2px solid var(--emale);
+  border-radius: var(--kampas);
+  color: var(--emale);
+  line-height: 1.1;
+}
+.event__day { font-family: var(--sriftas-antrastems); font-weight: 700; font-size: var(--t-2xl); }
+.event__month { font-size: var(--t-sm); font-weight: 600; }
+.event__title { font-size: var(--t-lg); }
+.event__title a { color: var(--dirva); text-decoration: none; }
+.event__title a:hover { text-decoration: underline; text-decoration-color: var(--medetka); text-decoration-thickness: 3px; }
+.event__meta { color: var(--pilka); font-size: var(--t-sm); }
+.event__text { margin-top: var(--s-1); }
+.event.is-past .event__date { border-color: var(--linija); color: var(--pilka); }
+
+.empty { color: var(--pilka); }
+
+/* 9. Sklypų tinklelis (nuorodų plytelės su bendromis kraštinėmis) ------------- */
+.plots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--linija);
+  border-radius: var(--kampas);
+  background: var(--lapas);
+}
+.plot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-5);
+  border-left: 1px solid var(--linija);
+}
+.plot:first-child { border-left: 0; }
+.plot__title { font-size: var(--t-xl); }
+.plot__title a { color: var(--dirva); text-decoration-color: var(--medetka); text-decoration-thickness: 3px; }
+.plot__text { color: var(--pilka); }
+.plot__data { font-weight: 700; font-size: var(--t-lg); overflow-wrap: anywhere; }
+.plot__foot { margin-top: auto; padding-top: var(--s-3); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0.55em 1.1em;
+  border: 2px solid var(--emale);
+  border-radius: var(--kampas);
+  background: var(--emale);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { background: var(--emale-tamsi); border-color: var(--emale-tamsi); }
+.btn--ghost { background: transparent; color: var(--emale); }
+.btn--ghost:hover { background: var(--stiklas); border-color: var(--emale); }
+.btn--small { padding: 0.3em 0.8em; font-size: var(--t-sm); }
+
+/* 10. Galerija ---------------------------------------------------------------- */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--s-3);
+}
+.gallery-grid--teaser { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.photo { display: grid; gap: var(--s-2); }
+.photo__img {
+  aspect-ratio: 4 / 3;
+  width: 100%;
+  object-fit: cover;
+  border-radius: var(--kampas);
+  background: var(--stiklas);
+}
+.photo__cap { font-size: var(--t-sm); color: var(--pilka); }
+.album__title { font-size: var(--t-lg); }
+.album__title a { color: var(--dirva); text-decoration: none; }
+.album__meta { font-size: var(--t-sm); color: var(--pilka); }
+
+/* Prototipo vietos žymeklis vietoje nuotraukos */
+.ph {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--kampas);
+  background:
+    linear-gradient(to top, #cfe0d3 0 34%, transparent 34%),
+    var(--stiklas);
+  color: var(--pilka);
+  font-size: var(--t-xs);
+}
+
+/* 11. Facebook blokas --------------------------------------------------------- */
+.fb {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+  padding: var(--s-5);
+  border: 1px solid var(--linija);
+  border-radius: var(--kampas);
+  background: var(--lapas);
+}
+.fb__title { font-size: var(--t-xl); }
+.fb__actions { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-2); }
+.fb__note { font-size: var(--t-xs); color: var(--pilka); }
+
+/* 12. Poraštė ----------------------------------------------------------------- */
+.site-footer {
+  background: var(--emale-tamsi);
+  color: #d9e6dd;
+  padding-block: var(--s-7) var(--s-5);
+  font-size: var(--t-sm);
+}
+.site-footer a { color: #fff; }
+.site-footer__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  gap: var(--s-6);
+}
+.site-footer__title {
+  margin-bottom: var(--s-2);
+  color: #fff;
+  font-family: var(--sriftas-antrastems);
+  font-weight: 700;
+  font-size: var(--t-lg);
+}
+.site-footer__list { display: grid; gap: var(--s-1); }
+.site-footer__base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-5);
+  margin-top: var(--s-6);
+  padding-top: var(--s-4);
+  border-top: 1px solid #2c5a47;
+  color: #b9cdbf;
+}
+
+/* 13. Vidiniai puslapiai ------------------------------------------------------ */
+.page-head { padding-block: var(--s-7) var(--s-5); border-bottom: 1px solid var(--linija); }
+.page-head__title { font-size: var(--t-3xl); font-weight: 800; }
+.page-head__lead { max-width: var(--eilute); margin-top: var(--s-3); color: var(--pilka); font-size: var(--t-lg); }
+.crumbs { margin-bottom: var(--s-3); font-size: var(--t-sm); color: var(--pilka); }
+
+.stack > * + * { margin-top: var(--s-5); }
+.stack--loose > * + * { margin-top: var(--s-6); }
+
+/* Būsenos juostelė (pvz., artimiausias išvežimas, sezono būsena) */
+.status {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-1) var(--s-4);
+  align-items: baseline;
+  padding: var(--s-4) var(--s-5);
+  border-left: 6px solid var(--medetka);
+  background: var(--stiklas);
+}
+.status__label { color: var(--pilka); font-size: var(--t-sm); }
+.status__value { font-weight: 700; font-size: var(--t-lg); }
+.status--water { border-left-color: var(--vanduo); }
+.status--off { border-left-color: var(--linija); }
+
+/* Lentelės */
+.table-wrap { overflow-x: auto; }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--linija);
+  font-size: var(--t-md);
+}
+.table th,
+.table td {
+  padding: 0.6em 0.9em;
+  border: 1px solid var(--linija);
+  text-align: left;
+  vertical-align: top;
+}
+.table thead th {
+  background: var(--stiklas);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  vertical-align: bottom;
+}
+.table tbody th { font-weight: 600; white-space: nowrap; }
+.table tr.is-now th,
+.table tr.is-now td { background: #fff8dc; }
+.table tr.is-now th { box-shadow: inset 6px 0 0 var(--medetka); }
+.table td.is-next { font-weight: 700; }
+.table__none { color: #9aa59e; }
+.table--narrow { max-width: 30rem; background: var(--lapas); }
+.table--medium { max-width: 48rem; }
+.th-kind { display: inline-flex; align-items: baseline; gap: 0.3em; }
+.th-kind__short { display: none; }
+.th-kind i { width: 0.75em; height: 0.75em; border-radius: 2px; flex: none; }
+
+/* Šaltinio eilutė po lentele */
+.source-note { max-width: var(--eilute); color: var(--pilka); font-size: var(--t-sm); }
+
+.notes { display: grid; gap: var(--s-2); max-width: var(--eilute); }
+.notes li { padding-left: 1.2em; position: relative; }
+.notes li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 0.5em;
+  height: 0.5em;
+  background: var(--medetka);
+  border-radius: 1px;
+}
+
+/* Dokumentai */
+.doc-group + .doc-group { margin-top: var(--s-6); }
+.doc-group__title { margin-bottom: var(--s-3); font-size: var(--t-xl); }
+.doc-list { border-top: 1px solid var(--linija); }
+.doc {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--s-1) var(--s-4);
+  align-items: center;
+  padding-block: var(--s-3);
+  border-bottom: 1px solid var(--linija);
+}
+.doc__type {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 3.1rem;
+  border: 2px solid var(--svarbu);
+  border-radius: 3px 10px 3px 3px;
+  color: var(--svarbu);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.doc__title { font-weight: 700; font-size: var(--t-lg); }
+.doc__desc { color: var(--pilka); font-size: var(--t-sm); }
+.doc__meta { color: var(--pilka); font-size: var(--t-sm); white-space: nowrap; text-align: right; }
+
+.field {
+  width: min(100%, 26rem);
+  padding: 0.55em 0.8em;
+  border: 2px solid var(--pilka);
+  border-radius: var(--kampas);
+  background: var(--lapas);
+  color: var(--dirva);
+  font: inherit;
+}
+.field-label { display: block; margin-bottom: var(--s-1); font-weight: 700; font-size: var(--t-sm); }
+
+/* Kontaktai */
+.people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--linija);
+  border-radius: var(--kampas);
+}
+.person { padding: var(--s-5); border-left: 1px solid var(--linija); }
+.person:first-child { border-left: 0; }
+.person__role { color: var(--pilka); font-size: var(--t-sm); }
+.person__name { font-family: var(--sriftas-antrastems); font-weight: 700; font-size: var(--t-xl); line-height: 1.2; }
+.person__tel { display: inline-block; margin-top: var(--s-2); font-size: var(--t-xl); font-weight: 700; white-space: nowrap; }
+.person__note { margin-top: var(--s-2); color: var(--pilka); font-size: var(--t-sm); }
+
+.facts { display: grid; grid-template-columns: 14rem minmax(0, 1fr); border-top: 1px solid var(--linija); }
+.facts dt,
+.facts dd { padding-block: var(--s-3); border-bottom: 1px solid var(--linija); }
+.facts dt { color: var(--pilka); }
+.facts dd { font-weight: 600; }
+.copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+
+/* Straipsnio tekstas */
+.prose { max-width: var(--eilute); font-size: var(--t-lg); line-height: 1.65; }
+.prose > * + * { margin-top: 1em; }
+.prose h2 { margin-top: 1.6em; font-size: var(--t-xl); }
+.prose ul { list-style: square; padding-left: 1.2em; }
+.prose ul li::marker { color: var(--emale); }
+.article__meta { color: var(--pilka); }
+.attachments { max-width: var(--eilute); margin-top: var(--s-6); }
+.attachments__title { margin-bottom: var(--s-2); font-size: var(--t-lg); }
+.back { margin-top: var(--s-6); font-weight: 700; }
+
+/* 14. Prisitaikymas -----------------------------------------------------------
+   Dauguma lankytojų naršo telefonu, todėl telefono vaizdas yra pagrindinis.
+   Trys pakopos (rem medijos užklausose skaičiuojamas nuo 16px):
+     iki 48rem (768px) – telefonas: viskas vienu stulpeliu;
+     iki 62rem (992px) – planšetė stačiai: meniu mygtukas, savaitė sąrašu,
+                         turinys vienu stulpeliu, plytelės dar po tris;
+     plačiau           – kompiuteris ir planšetė gulsčiai. */
+
+@media (max-width: 75rem) {
+  .day__flag, .day__month { grid-column: 1 / -1; }
+  .day__name { font-size: var(--t-xs); }
+}
+
+@media (max-width: 62rem) {
+  /* Meniu atsidaro mygtuku */
+  .nav-toggle { display: inline-flex; }
+  .site-header__in { flex-wrap: wrap; gap: var(--s-3); padding-block: var(--s-3); }
+  .site-nav { flex-basis: 100%; }
+  .site-nav[data-open="false"] { display: none; }
+  .site-nav__list { display: grid; gap: 0; border-top: 1px solid var(--linija); }
+  .site-nav__link { padding: var(--s-3) 0; border-bottom: 1px solid var(--linija); font-size: var(--t-md); }
+  .site-nav__link[aria-current="page"] { border-bottom-color: var(--linija); box-shadow: inset 6px 0 0 var(--medetka); padding-left: var(--s-4); }
+
+  /* Savaitė – 7 eilutės viena po kitos, be slinkimo į šoną */
+  .week__head { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-5); }
+  .week__strip { grid-template-columns: minmax(0, 1fr); }
+  .day {
+    gap: var(--s-1);
+    min-height: 0;
+    padding: var(--s-3) var(--s-4);
+    border-top: 0;
+    border-left: 6px solid transparent;
+  }
+  .day.is-today { border-left-color: var(--medetka); }
+  .day__head { grid-template-columns: auto auto 1fr; align-items: baseline; gap: 0 var(--s-2); }
+  .day__name { grid-column: 2; grid-row: 1; font-size: var(--t-md); }
+  .day__num { grid-column: 1; grid-row: 1; font-size: var(--t-xl); min-width: 1.3em; }
+  .day__flag, .day__month { grid-column: 3; grid-row: 1; justify-self: end; }
+  .day__items { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); }
+  .day__empty { display: block; }
+
+  .split { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
+  .site-footer__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 48rem) {
+  .alert__in { flex-direction: column; gap: var(--s-1); align-items: flex-start; }
+
+  .week { padding-block: var(--s-6) var(--s-5); }
+  .week__lead { display: none; }
+  .week__facts { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+
+  .plots, .people { grid-template-columns: minmax(0, 1fr); }
+  .plot, .person { border-left: 0; border-top: 1px solid var(--linija); }
+  .plot:first-child, .person:first-child { border-top: 0; }
+
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts dt { padding-bottom: 0; border-bottom: 0; }
+  .facts dd { padding-top: 0; }
+
+  .doc { grid-template-columns: auto minmax(0, 1fr); }
+  .doc__meta { grid-column: 2; text-align: left; }
+
+  .table { font-size: var(--t-sm); }
+  .table th, .table td { padding: 0.5em 0.4em; }
+  .table thead th { font-size: 0.75rem; padding-inline: 0.3em; }
+  .th-kind { gap: 0.2em; }
+  .th-kind i { width: 0.55em; height: 0.55em; }
+  .th-kind__full { display: none; }
+  .th-kind__short { display: inline; }
+  .status { grid-template-columns: minmax(0, 1fr); padding: var(--s-3) var(--s-4); }
+  .site-footer__grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Mažiausi telefonai (iki 360px) */
+@media (max-width: 22.5rem) {
+  .wrap { width: min(100% - 1.75rem, var(--plotis)); }
+  .site-header__in { gap: var(--s-2); }
+  .brand { gap: var(--s-2); }
+  .brand__plate { width: 2.4rem; height: 2.4rem; font-size: 1.25rem; }
+  .brand__name { font-size: var(--t-lg); }
+  .nav-toggle { padding-inline: var(--s-3); }
+  .day__month { display: none; }
+  .table { font-size: 0.8rem; }
+  .table th, .table td { padding: 0.45em 0.3em; }
+}
+
+/* Liečiami ekranai: valdikliai ne mažesni kaip 44px, nuorodos sąrašuose – su oru */
+@media (pointer: coarse) {
+  .btn, .nav-toggle { min-height: 44px; }
+  .site-footer__list { gap: var(--s-2); }
+  .site-footer__list a, .section__all, .week__more a, .back a { display: inline-block; padding-block: 0.3em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+/* 15. Spauda (grafikus žmonės spausdinasi) ------------------------------------- */
+@media print {
+  .site-header, .site-footer, .alert, .skip-link, .no-print, .proto-bar { display: none !important; }
+  body { font-size: 11pt; }
+  .section { padding-block: 0.6cm; }
+  .table tr.is-now th, .table tr.is-now td { background: none; box-shadow: none; }
+  a { color: inherit; text-decoration: none; }
+}

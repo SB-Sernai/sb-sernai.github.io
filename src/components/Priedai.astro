@@ -1,0 +1,20 @@
+---
+import type { Failas } from '../lib/irasai.ts';
+import { failoDydis } from '../lib/tekstas.ts';
+interface Props { failai: Failas[] }
+const { failai } = Astro.props;
+---
+{failai.length > 0 && (
+  <div class="attachments">
+    <h2 class="attachments__title">Priedai</h2>
+    <ul class="doc-list">
+      {failai.map((f) => (
+        <li class="doc">
+          <span class="doc__type" aria-hidden="true">{f.pletinys}</span>
+          <div><a class="doc__title" href={f.adresas}>{f.pavadinimas}</a></div>
+          <span class="doc__meta">{f.pletinys}, {failoDydis(f.baitai)}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+)}

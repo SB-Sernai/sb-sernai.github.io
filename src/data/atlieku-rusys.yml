@@ -1,0 +1,24 @@
+# Atliekų rūšys. Per /admin neredaguojama. Žymeklių spalvos – src/styles/sernai.css (.kind-dot).
+# saltinio_tipas – reikšmė, kurią supranta gargzdusvara.eu; „plastikas_popietius“ ten parašyta
+# su rašybos klaida, taip ir reikia siųsti.
+rusys:
+  - id: komunalines
+    saltinio_tipas: komunalines
+    pavadinimas: Komunalinės
+    trumpas: Komun.
+    zymoje: Komunalinės atliekos
+  - id: plastikas_popierius
+    saltinio_tipas: plastikas_popietius
+    pavadinimas: Plastikas-popierius
+    trumpas: Plast.
+    zymoje: Plastikas ir popierius
+  - id: stiklas
+    saltinio_tipas: stiklas
+    pavadinimas: Stiklas
+    trumpas: Stiklas
+    zymoje: Stiklas
+  - id: zaliosios
+    saltinio_tipas: zaliosios
+    pavadinimas: Žaliosios
+    trumpas: Žaliosios
+    zymoje: Žaliosios atliekos

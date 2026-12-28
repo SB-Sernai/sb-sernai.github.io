@@ -1,0 +1,14 @@
+---
+/* Svarbaus pranešimo juosta. Matomas vienas – naujausias; kiti galiojantys paslėpti ir
+   parodomi naršyklėje, jei naujausiojo galiojimas pasibaigia iki kito kūrimo. */
+import { naujienosAdresas, naujienosSantrauka, svarbios } from '../lib/irasai.ts';
+const pranesimai = await svarbios();
+---
+{pranesimai.map(({ naujiena, iki }, i) => (
+  <div class="alert" role="region" aria-label="Svarbus pranešimas" data-iki={iki} hidden={i > 0}>
+    <div class="wrap alert__in">
+      <strong class="alert__tag">Svarbu</strong>
+      <p class="alert__text">{naujienosSantrauka(naujiena, 160)} <a href={naujienosAdresas(naujiena)}>Skaityti pranešimą</a></p>
+    </div>
+  </div>
+))}

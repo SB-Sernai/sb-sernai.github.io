@@ -1,0 +1,42 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Nuotrauka from '../../components/Nuotrauka.astro';
+import Priedai from '../../components/Priedai.astro';
+import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
+import Maketas from '../../layouts/Maketas.astro';
+import { ilgaData } from '../../lib/datos.ts';
+import { failas, naujienos, naujienosSantrauka, type Naujiena } from '../../lib/irasai.ts';
+
+export async function getStaticPaths() {
+  return (await naujienos()).map((n) => ({ params: { id: n.id }, props: { n } }));
+}
+interface Props { n: Naujiena }
+const { n } = Astro.props;
+const { pavadinimas, data, nuotrauka, nuotraukos_aprasymas, saltinis, fb_nuoroda } = n.data;
+const { Content } = await render(n);
+const priedai = n.data.priedai.flatMap((p) => failas(`naujienos/${n.id}`, p.pavadinimas, p.failas) ?? []);
+const bendrinimui = nuotrauka && nuotrauka.format !== 'svg'
+  ? (await getImage({ src: nuotrauka, width: Math.min(1200, nuotrauka.width), format: 'jpg' })).src : undefined;
+---
+<Maketas pavadinimas={pavadinimas} aprasas={naujienosSantrauka(n, 160)} straipsnioData={data} paveikslelis={bendrinimui}>
+  <article>
+    <PuslapioAntraste pavadinimas={pavadinimas}>
+      <p class="crumbs" slot="kelias"><a href="/naujienos/">Naujienos</a></p>
+      <p class="page-head__lead"><time datetime={data}>{ilgaData(data)}</time></p>
+    </PuslapioAntraste>
+    <div class="section">
+      <div class="wrap">
+        {nuotrauka && (
+          <figure class="article__photo">
+            <Nuotrauka vaizdas={nuotrauka} alt={nuotraukos_aprasymas ?? ''} sizes="(max-width: 48rem) 92vw, 40rem" widths={[400, 760, 1100, 1520]} skubi />
+          </figure>
+        )}
+        <div class="prose"><Content /></div>
+        {saltinis === 'facebook' && fb_nuoroda && <p class="fb-link"><a class="btn btn--ghost" href={fb_nuoroda} rel="noopener">Žiūrėti „Facebook“</a></p>}
+        <Priedai failai={priedai} />
+        <p class="back"><a href="/naujienos/">Visos naujienos</a></p>
+      </div>
+    </div>
+  </article>
+</Maketas>

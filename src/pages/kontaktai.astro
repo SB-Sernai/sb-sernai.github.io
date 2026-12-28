@@ -1,0 +1,56 @@
+---
+import PuslapioAntraste from '../components/PuslapioAntraste.astro';
+import Maketas from '../layouts/Maketas.astro';
+import { kontaktai } from '../lib/duomenys.ts';
+import { telefonas } from '../lib/telefonas.ts';
+const k = kontaktai();
+---
+<Maketas pavadinimas="Kontaktai" aprasas="Sodininkų bendrijos „Šernai“ valdybos, buhalterės ir santechniko telefonai, buveinės adresas ir mokėjimo rekvizitai.">
+  <PuslapioAntraste pavadinimas="Kontaktai" ivadas={k.adresas} />
+  <section class="section">
+    <div class="wrap stack stack--loose">
+      {k.asmenys.length > 0 && (
+        <div class="people">
+          {k.asmenys.map((a) => {
+            const t = a.telefonas ? telefonas(a.telefonas) : null;
+            return (
+              <div class="person">
+                {a.pareigos && <p class="person__role">{a.pareigos}</p>}
+                {a.vardas && <p class="person__name">{a.vardas}</p>}
+                {t && (t.nuoroda ? <a class="person__tel" href={t.nuoroda}>{t.rodomas}</a> : <span class="person__tel">{t.rodomas}</span>)}
+                {a.pastaba && <p class="person__note">{a.pastaba}</p>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {k.mokestiniai_lapai && (
+        <div>
+          <h2 class="doc-group__title">Mokestinių lapų atsiėmimas</h2>
+          <p class="prose">{k.mokestiniai_lapai}</p>
+        </div>
+      )}
+
+      <div>
+        <h2 class="doc-group__title" id="rekvizitai">Rekvizitai</h2>
+        <dl class="facts">
+          {k.gavejas && <Fragment><dt>Gavėjas</dt><dd>{k.gavejas}</dd></Fragment>}
+          {k.banko_saskaita && <Fragment><dt>Banko sąskaita</dt><dd><span class="copy-row"><span id="saskaita">{k.banko_saskaita}</span> <button class="btn btn--ghost btn--small js-only" type="button" data-kopijuoti="saskaita">Kopijuoti sąskaitos numerį</button></span></dd></Fragment>}
+          {k.bankas && <Fragment><dt>Bankas</dt><dd>{k.bankas}</dd></Fragment>}
+          {k.imones_kodas && <Fragment><dt>Juridinio asmens kodas</dt><dd>{k.imones_kodas}</dd></Fragment>}
+          {k.adresas && <Fragment><dt>Buveinės adresas</dt><dd>{k.adresas} <a href={k.zemelapio_nuoroda} rel="noopener">Rodyti žemėlapyje</a></dd></Fragment>}
+          {k.epastas && <Fragment><dt>El. paštas</dt><dd><a href={`mailto:${k.epastas}`}>{k.epastas}</a></dd></Fragment>}
+          {k.facebook && <Fragment><dt>„Facebook“</dt><dd><a href={k.facebook} rel="noopener">Sodininkų bendrija Šernai</a></dd></Fragment>}
+        </dl>
+      </div>
+
+      {k.valdyba.length > 0 && (
+        <div>
+          <h2 class="doc-group__title">Valdyba</h2>
+          <ul class="notes">{k.valdyba.map((v) => <li>{v}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  </section>
+</Maketas>

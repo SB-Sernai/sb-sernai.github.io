@@ -1,0 +1,21 @@
+---
+/* Nuotrauka keliais dydžiais ir WebP formatu. SVG paveikslėliai rodomi tokie, kokie yra. */
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+interface Props {
+  vaizdas: ImageMetadata;
+  alt: string;
+  /** Kiek vietos nuotrauka užima ekrane (atributas sizes). */
+  sizes: string;
+  widths?: number[];
+  class?: string;
+  /** Pirmame ekrane matoma nuotrauka – įkeliama iškart. */
+  skubi?: boolean;
+}
+const { vaizdas, alt, sizes, widths = [320, 480, 640, 960], class: klase, skubi = false } = Astro.props;
+const dydziai = [...new Set([...widths.filter((w) => w < vaizdas.width), Math.min(vaizdas.width, Math.max(...widths))])];
+const ikelimas = skubi ? ({ loading: 'eager', fetchpriority: 'high' } as const) : ({ loading: 'lazy' } as const);
+---
+{vaizdas.format === 'svg'
+  ? <img src={vaizdas.src} width={vaizdas.width} height={vaizdas.height} alt={alt} class={klase} decoding="async" {...ikelimas} />
+  : <Image src={vaizdas} width={dydziai.at(-1) as number} widths={dydziai} sizes={sizes} alt={alt} class={klase} layout="none" {...ikelimas} />}

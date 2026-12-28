@@ -1,0 +1,14 @@
+---
+import PuslapioAntraste from '../components/PuslapioAntraste.astro';
+import Maketas from '../layouts/Maketas.astro';
+const NUORODOS = [
+  ['Pagrindinis puslapis', '/'], ['Naujienos', '/naujienos/'], ['Renginiai', '/renginiai/'], ['Tvarkaraščiai', '/tvarkarasciai/'],
+  ['Galerija', '/galerija/'], ['Dokumentai', '/dokumentai/'], ['Kontaktai', '/kontaktai/'],
+] as const;
+---
+<Maketas pavadinimas="Tokio puslapio nėra" neindeksuoti>
+  <PuslapioAntraste pavadinimas="Tokio puslapio nėra" ivadas="Gali būti, kad nuoroda pasenusi arba adresas įvestas su klaida. Pradėkite nuo pagrindinio puslapio arba pasirinkite skyrių." />
+  <nav class="section" aria-label="Svetainės skyriai">
+    <div class="wrap"><ul class="links">{NUORODOS.map(([v, a]) => <li><a href={a}>{v}</a></li>)}</ul></div>
+  </nav>
+</Maketas>

@@ -1,0 +1,12 @@
+---
+/* Spausdinamas skelbimas: vienas A4 lapas gatvės skelbimų lentai. Ekrane nematomas. */
+interface Props { id: string; antraste: string; paantraste: string; pastabos: string[]; saltinis?: string }
+const { id, antraste, paantraste, pastabos, saltinis = '' } = Astro.props;
+---
+<section class="sheet" data-lapas={id}>
+  <h2 class="sheet__title">{antraste}</h2>
+  <p class="sheet__sub">{paantraste}</p>
+  <slot />
+  {pastabos.length > 0 && <ul class="sheet__notes">{pastabos.map((p) => <li>{p}</li>)}</ul>}
+  <p class="sheet__foot"><span>{saltinis}</span><strong>sbsernai.lt</strong></p>
+</section>

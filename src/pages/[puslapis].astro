@@ -1,0 +1,21 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import PuslapioAntraste from '../components/PuslapioAntraste.astro';
+import Maketas from '../layouts/Maketas.astro';
+import { laisviPuslapiai } from '../lib/irasai.ts';
+import { istrauka } from '../lib/tekstas.ts';
+
+export async function getStaticPaths() {
+  return (await laisviPuslapiai()).map((p) => ({ params: { puslapis: p.id }, props: { p } }));
+}
+interface Props { p: CollectionEntry<'puslapiai'> }
+const { p } = Astro.props;
+const pavadinimas = p.data.pavadinimas as string;
+const { Content } = await render(p);
+---
+<Maketas pavadinimas={pavadinimas} aprasas={p.data.aprasas ?? istrauka(p.body ?? '', 160)}>
+  <PuslapioAntraste pavadinimas={pavadinimas} />
+  <section class="section" aria-label={pavadinimas}>
+    <div class="wrap"><div class="prose"><Content /></div></div>
+  </section>
+</Maketas>

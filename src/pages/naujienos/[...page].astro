@@ -1,0 +1,37 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import Facebook from '../../components/Facebook.astro';
+import NaujienosIrasas from '../../components/NaujienosIrasas.astro';
+import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
+import Maketas from '../../layouts/Maketas.astro';
+import { svetaine } from '../../lib/duomenys.ts';
+import { naujienos, type Naujiena } from '../../lib/irasai.ts';
+
+export const getStaticPaths = (async ({ paginate }) =>
+  paginate(await naujienos(), { pageSize: 10, params: {} })) satisfies GetStaticPaths;
+
+interface Props { page: Page<Naujiena> }
+const { page } = Astro.props;
+const { facebook_rodyti } = svetaine();
+const keli = page.lastPage > 1;
+---
+<Maketas pavadinimas={page.currentPage > 1 ? `Naujienos, ${page.currentPage} puslapis` : 'Naujienos'} aprasas={`Sodininkų bendrijos „Šernai“ naujienos ir pranešimai nariams${page.currentPage > 1 ? `, ${page.currentPage} puslapis` : ''}.`}>
+  <PuslapioAntraste pavadinimas="Naujienos" ivadas="Bendrijos naujienos ir pranešimai nariams." />
+  <section class="section">
+    <div class:list={['wrap', { split: facebook_rodyti }]}>
+      <div>
+        {page.data.length
+          ? <ul>{page.data.map((n) => <NaujienosIrasas naujiena={n} lygis={2} />)}</ul>
+          : <p class="empty">Naujienų dar nėra.</p>}
+        {keli && (
+          <nav class="pager" aria-label="Naujienų puslapiai">
+            {page.url.prev && <a class="btn btn--ghost btn--small pager__prev" href={page.url.prev} rel="prev" style="justify-self: start">Naujesnės</a>}
+            <span class="pager__now">Puslapis {page.currentPage} iš {page.lastPage}</span>
+            {page.url.next && <a class="btn btn--ghost btn--small pager__next" href={page.url.next} rel="next">Senesnės</a>}
+          </nav>
+        )}
+      </div>
+      {facebook_rodyti && <Facebook />}
+    </div>
+  </section>
+</Maketas>

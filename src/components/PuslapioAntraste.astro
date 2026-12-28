@@ -1,0 +1,12 @@
+---
+interface Props { pavadinimas: string; ivadas?: string | undefined }
+const { pavadinimas, ivadas } = Astro.props;
+---
+<div class="page-head">
+  <div class="wrap">
+    <slot name="kelias" />
+    <h1 class="page-head__title">{pavadinimas}</h1>
+    {ivadas && <p class="page-head__lead">{ivadas}</p>}
+    <slot />
+  </div>
+</div>

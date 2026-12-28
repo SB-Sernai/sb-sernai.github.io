@@ -1,0 +1,39 @@
+---
+import { render } from 'astro:content';
+import Nuotrauka from '../../components/Nuotrauka.astro';
+import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
+import Maketas from '../../layouts/Maketas.astro';
+import { dienosVardas, ilgaData } from '../../lib/datos.ts';
+import { renginiai, type Renginys } from '../../lib/irasai.ts';
+import { istrauka } from '../../lib/tekstas.ts';
+
+export async function getStaticPaths() {
+  return (await renginiai()).visi.map((r) => ({ params: { id: r.id }, props: { r } }));
+}
+interface Props { r: Renginys }
+const { r } = Astro.props;
+const { pavadinimas, data, laikas, vieta, nuotrauka } = r.data;
+const { Content } = await render(r);
+---
+<Maketas pavadinimas={pavadinimas} aprasas={`${ilgaData(data)}${vieta ? `, ${vieta}` : ''}. ${istrauka(r.body ?? '', 130)}`}>
+  <article>
+    <PuslapioAntraste pavadinimas={pavadinimas}>
+      <p class="crumbs" slot="kelias"><a href="/renginiai/">Renginiai</a></p>
+      <p class="page-head__lead">
+        <time datetime={laikas && /^\d{2}:\d{2}$/.test(laikas) ? `${data}T${laikas}` : data}>{ilgaData(data)}, {dienosVardas(data)}{laikas && `, ${laikas}`}</time>
+        {vieta && <Fragment><br />{vieta}</Fragment>}
+      </p>
+    </PuslapioAntraste>
+    <div class="section">
+      <div class="wrap">
+        {nuotrauka && (
+          <figure class="article__photo">
+            <Nuotrauka vaizdas={nuotrauka} alt="" sizes="(max-width: 48rem) 92vw, 40rem" widths={[400, 760, 1100, 1520]} skubi />
+          </figure>
+        )}
+        <div class="prose"><Content /></div>
+        <p class="back"><a href="/renginiai/">Visi renginiai</a></p>
+      </div>
+    </div>
+  </article>
+</Maketas>

@@ -1,0 +1,31 @@
+---
+import Nuotrauka from '../../components/Nuotrauka.astro';
+import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
+import Maketas from '../../layouts/Maketas.astro';
+import { metaiMenuo } from '../../lib/datos.ts';
+import { albumai } from '../../lib/irasai.ts';
+import { nuotrauku } from '../../lib/tekstas.ts';
+const visi = await albumai();
+---
+<Maketas pavadinimas="Galerija" aprasas="Nuotraukų albumai iš sodininkų bendrijos „Šernai“ renginių ir kasdienybės.">
+  <PuslapioAntraste pavadinimas="Galerija" ivadas="Akimirkos iš bendrijos renginių." />
+  <section class="section">
+    <div class="wrap">
+      {visi.length
+        ? <div class="gallery-grid">
+            {visi.map((a, i) => (
+              <figure class="photo">
+                <a class="photo__link" href={a.adresas} tabindex="-1" aria-hidden="true">
+                  {a.nuotraukos[0] && <Nuotrauka vaizdas={a.nuotraukos[0].vaizdas} alt="" class="photo__img" sizes="(max-width: 40rem) 92vw, 20rem" skubi={i === 0} />}
+                </a>
+                <figcaption>
+                  <h2 class="album__title"><a href={a.adresas}>{a.pavadinimas}</a></h2>
+                  <p class="album__meta">{metaiMenuo(a.data)}, {nuotrauku(a.nuotraukos.length)}</p>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        : <p class="empty">Nuotraukų dar nėra.</p>}
+    </div>
+  </section>
+</Maketas>

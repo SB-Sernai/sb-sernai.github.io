@@ -1,0 +1,12 @@
+---
+import { ilgaData } from '../lib/datos.ts';
+import { naujienosAdresas, naujienosSantrauka, type Naujiena } from '../lib/irasai.ts';
+interface Props { naujiena: Naujiena; pirma?: boolean; lygis?: 2 | 3 }
+const { naujiena: n, pirma = false, lygis = 3 } = Astro.props;
+const H = `h${lygis}` as 'h2' | 'h3';
+---
+<li class:list={['news-item', { 'news-item--lead': pirma }]}>
+  <time class="news-item__date" datetime={n.data.data}>{ilgaData(n.data.data)}</time>
+  <H class="news-item__title"><a href={naujienosAdresas(n)}>{n.data.pavadinimas}</a>{n.data.svarbu && <span class="tag tag--svarbu">Svarbu</span>}{n.data.saltinis === 'facebook' && <span class="tag tag--fb">Facebook</span>}</H>
+  <p class="news-item__text">{naujienosSantrauka(n)}</p>
+</li>

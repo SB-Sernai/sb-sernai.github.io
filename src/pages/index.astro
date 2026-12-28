@@ -1,0 +1,129 @@
+---
+import Facebook from '../components/Facebook.astro';
+import NaujienosIrasas from '../components/NaujienosIrasas.astro';
+import Nuotrauka from '../components/Nuotrauka.astro';
+import RenginioIrasas from '../components/RenginioIrasas.astro';
+import Maketas from '../layouts/Maketas.astro';
+import { SIANDIEN } from '../lib/aplinka.ts';
+import { kontaktai, svetaine } from '../lib/duomenys.ts';
+import { albumai, lentosDuomenys, naujienos, renginiai } from '../lib/irasai.ts';
+import { isvezimoSakinys, savaite, savaitesHtml, siandienosTekstas, vanduoSiandien } from '../lib/savaite.ts';
+import { didzioji } from '../lib/datos.ts';
+import { trumposPareigos } from '../lib/tekstas.ts';
+import { telefonas } from '../lib/telefonas.ts';
+
+const { savaites_tekstas, facebook_rodyti } = svetaine();
+const lenta = await lentosDuomenys();
+const { dienos, rami } = savaite(lenta, SIANDIEN);
+const naujausios = (await naujienos()).slice(0, 3);
+// Rodomi trys artimiausi, dar keli paslėpti – jais naršyklė pakeičia įvykusius iki kito kūrimo
+const artimiausi = (await renginiai()).artimiausi.slice(0, 8);
+const albumas = (await albumai())[0];
+const nuotraukos = albumas?.nuotraukos.slice(0, albumas.nuotraukos.length >= 4 ? 4 : 2) ?? [];
+const k = kontaktai();
+const pirmas = k.asmenys.find((a) => a.telefonas);
+const tel = pirmas ? telefonas(pirmas.telefonas) : null;
+const kiti = [...k.asmenys.filter((a) => a !== pirmas).map((a) => trumposPareigos(a.pareigos || a.vardas).toLocaleLowerCase('lt')), ...(k.valdyba.length ? ['valdyba'] : [])];
+const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti.at(-1)}` : (kiti[0] ?? '');
+---
+<Maketas>
+  <section class="week" aria-labelledby="savaite">
+    <div class="wrap">
+      <div class="week__head">
+        <p class="week__today" data-siandien>{siandienosTekstas(SIANDIEN)}</p>
+        <h1 class="week__title" id="savaite">Ši savaitė bendrijoje</h1>
+        {savaites_tekstas && <p class="week__lead">{savaites_tekstas}</p>}
+      </div>
+
+      <dl class="week__facts">
+        <div class="week__fact">
+          <dt>Artimiausias atliekų išvežimas</dt>
+          <dd data-isvezimas>{isvezimoSakinys(lenta, SIANDIEN)}</dd>
+        </div>
+        <div class="week__fact">
+          <dt>Vanduo laistymui šiandien</dt>
+          <dd data-vanduo>{vanduoSiandien(lenta.vanduo, SIANDIEN)}</dd>
+        </div>
+      </dl>
+
+      <ol class:list={['week__strip', { 'is-quiet': rami }]} aria-label="Savaitės dienos" data-savaite set:html={savaitesHtml(dienos)} />
+      <p class="week__quiet" data-rami hidden={!rami}>Šią savaitę išvežimų ir renginių nenumatyta.</p>
+      <p class="week__more"><a href="/tvarkarasciai/">Visi tvarkaraščiai</a></p>
+    </div>
+  </section>
+
+  <section class="section" aria-label="Naujienos ir renginiai">
+    <div class="wrap split">
+      <div>
+        <div class="section__head">
+          <h2 class="section__title">Naujienos</h2>
+          <a class="section__all" href="/naujienos/">Visos naujienos</a>
+        </div>
+        {naujausios.length
+          ? <ul>{naujausios.map((n, i) => <NaujienosIrasas naujiena={n} pirma={i === 0} />)}</ul>
+          : <p class="empty">Naujienų dar nėra.</p>}
+      </div>
+      <div>
+        <div class="section__head">
+          <h2 class="section__title">Renginiai</h2>
+          <a class="section__all" href="/renginiai/">Visi renginiai</a>
+        </div>
+        <ul data-artimiausi="3">{artimiausi.map((r, i) => <RenginioIrasas renginys={r} hidden={i > 2} />)}</ul>
+        <p class="empty" data-artimiausiu-nera hidden={artimiausi.length > 0}>Artimiausių renginių kol kas nenumatyta.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="nariams">
+    <div class="wrap">
+      <div class="section__head">
+        <h2 class="section__title" id="nariams">Nariams</h2>
+      </div>
+      <div class="plots">
+        <div class="plot">
+          <h3 class="plot__title"><a href="/dokumentai/">Dokumentai</a></h3>
+          <p class="plot__text">Įstatai, taisyklės, susirinkimų protokolai ir kiti bendrijos raštai PDF formatu.</p>
+        </div>
+        <div class="plot">
+          <h3 class="plot__title"><a href="/kontaktai/#rekvizitai">Mokėjimo rekvizitai</a></h3>
+          <p class="plot__text">{[k.gavejas, k.bankas].filter(Boolean).join(', ')}</p>
+          {k.banko_saskaita && <Fragment>
+            <p class="plot__data" id="saskaita">{k.banko_saskaita}</p>
+            <p class="plot__foot js-only"><button class="btn btn--ghost btn--small" type="button" data-kopijuoti="saskaita">Kopijuoti sąskaitos numerį</button></p>
+          </Fragment>}
+        </div>
+        <div class="plot">
+          <h3 class="plot__title"><a href="/kontaktai/">Kontaktai</a></h3>
+          {pirmas && tel && <Fragment>
+            <p class="plot__text">{[trumposPareigos(pirmas.pareigos), pirmas.vardas].filter(Boolean).join(' ')}</p>
+            <p class="plot__data">{tel.nuoroda ? <a href={tel.nuoroda}>{tel.rodomas}</a> : tel.rodomas}</p>
+          </Fragment>}
+          {kitiTekstas && <p class="plot__text">{didzioji(kitiTekstas)} – kontaktų puslapyje.</p>}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-label={facebook_rodyti ? 'Galerija ir „Facebook“' : 'Galerija'}>
+    <div class:list={['wrap', { split: facebook_rodyti }]}>
+      <div>
+        <div class="section__head">
+          <h2 class="section__title">Galerija</h2>
+          <a class="section__all" href="/galerija/">Visi albumai</a>
+        </div>
+        {albumas
+          ? <div class:list={['gallery-grid', nuotraukos.length > 1 ? 'gallery-grid--teaser' : 'gallery-grid--one']}>
+              {nuotraukos.map((n) => (
+                <figure class="photo">
+                  <a class="photo__link" href={albumas.adresas}><Nuotrauka vaizdas={n.vaizdas} alt={n.aprasymas || `Albumo „${albumas.pavadinimas}“ nuotrauka`} class="photo__img" sizes="(max-width: 62rem) 45vw, 20rem" /></a>
+                  {n.aprasymas && <figcaption class="photo__cap">{n.aprasymas}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          : <p class="empty">Nuotraukų dar nėra.</p>}
+      </div>
+      {facebook_rodyti && <Facebook />}
+    </div>
+  </section>
+  <script is:inline type="application/json" id="lentos-duomenys" set:html={JSON.stringify(lenta).replace(/</g, '\\u003c')} />
+</Maketas>

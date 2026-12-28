@@ -1,0 +1,34 @@
+---
+import RusiesZyma from './RusiesZyma.astro';
+import type { Stulpelis } from '../lib/atliekos.ts';
+import { MENESIAI, didzioji, isoData, type Iso } from '../lib/datos.ts';
+interface Props { metai: number; stulpeliai: Stulpelis[]; siandien: Iso; kitas: Iso | null }
+const { metai, stulpeliai, siandien, kitas } = Astro.props;
+---
+<div class="table-wrap">
+  <table class="table table--medium" data-atliekos>
+    <caption class="visually-hidden">Atliekų išvežimo dienos pagal mėnesius, {metai} m.</caption>
+    <thead>
+      <tr>
+        <th scope="col">Mėnuo</th>
+        {stulpeliai.map((s) => <th scope="col"><RusiesZyma rusys={s.rusys} /></th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {MENESIAI.map((menuo, i) => {
+        const raktas = isoData(metai, i + 1, 1).slice(0, 7);
+        return (
+          <tr class:list={{ 'is-now': siandien.startsWith(raktas) }} data-menuo={raktas}>
+            <th scope="row">{didzioji(menuo)}</th>
+            {stulpeliai.map(({ menesiai }) => {
+              const datos = menesiai[i] ?? [];
+              return datos.length
+                ? <td class:list={{ 'is-next': kitas !== null && datos.includes(kitas) }} data-datos={datos.join(' ')}>{datos.map((d) => Number(d.slice(8))).join(', ')}</td>
+                : <td class="table__none">–</td>;
+            })}
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>

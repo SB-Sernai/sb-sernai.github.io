@@ -1,0 +1,115 @@
+---
+import AtliekuLentele from '../components/AtliekuLentele.astro';
+import Lapas from '../components/Lapas.astro';
+import PuslapioAntraste from '../components/PuslapioAntraste.astro';
+import Maketas from '../layouts/Maketas.astro';
+import { SIANDIEN } from '../lib/aplinka.ts';
+import { artimiausias, stulpelioPavadinimas, stulpeliai } from '../lib/atliekos.ts';
+import { DIENOS, MENESIAI, didzioji, savaitesDiena } from '../lib/datos.ts';
+import { atliekuNustatymai, atliekuRusys, vanduo } from '../lib/duomenys.ts';
+import { atliekuGrafikai, lentosDuomenys, type MetuGrafikas } from '../lib/irasai.ts';
+import { isvezimoSakinys, vandensBusena } from '../lib/savaite.ts';
+
+const rusys = atliekuRusys();
+const { vietove, pastabos } = atliekuNustatymai();
+const einamieji = Number(SIANDIEN.slice(0, 4));
+const metai = (await atliekuGrafikai())
+  .filter((g) => g.metai === einamieji || g.metai === einamieji + 1)
+  .map((g) => ({ ...g, stulpeliai: stulpeliai(g.metai, g.datos, rusys) }));
+const lenta = await lentosDuomenys();
+const kitas = artimiausias(lenta.datos, lenta.rusys, SIANDIEN)?.data ?? null;
+const v = vanduo();
+const busena = vandensBusena(v, SIANDIEN);
+const siandienNr = savaitesDiena(SIANDIEN);
+
+const SALTINIS = 'https://www.gargzdusvara.eu/atlieku-isvezimo-grafikai/';
+const automatinis = metai.some((g) => g.automatinis);
+const atnaujinta = metai.map((g) => g.atnaujinta ?? '').sort().at(-1);
+const atnaujintaTekstas = (iso: string | undefined): string => (iso ? ` Duomenys atnaujinti ${iso}.` : '');
+const lapoSaltinis = (g: MetuGrafikas): string =>
+  `${g.automatinis ? `Šaltinis: VšĮ „Gargždų švara“ (gargzdusvara.eu), vietovė – ${vietove}` : ''}${atnaujintaTekstas(g.atnaujinta)}`.trim();
+const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean).join(', ');
+---
+<Maketas pavadinimas="Tvarkaraščiai" aprasas="Atliekų išvežimo grafikas ir vandens tiekimo laistymui laikas sodininkų bendrijoje „Šernai“, Žiaukų k." lapai>
+  <PuslapioAntraste pavadinimas="Tvarkaraščiai" ivadas="Atliekų išvežimo dienos ir vandens tiekimo laistymui laikas." />
+
+  <section class="section" aria-label="Atliekų išvežimas">
+    <div class="wrap stack">
+      {metai.map((g, i) => (
+        <Fragment>
+          <div class="section__head" style={i ? 'margin-top: var(--s-7)' : undefined}>
+            <h2 class="section__title" id={`atliekos-${g.metai}`}>Atliekų išvežimo grafikas {g.metai} m.</h2>
+            <button class="btn btn--ghost btn--small no-print js-only" type="button" data-spausdinti={g.metai}>Spausdinti {g.metai} m. grafiką</button>
+          </div>
+          {i === 0 && (
+            <div class="status">
+              <span class="status__label">Artimiausias išvežimas</span>
+              <span class="status__value" data-isvezimas>{isvezimoSakinys(lenta, SIANDIEN)}</span>
+            </div>
+          )}
+          <AtliekuLentele metai={g.metai} stulpeliai={g.stulpeliai} siandien={SIANDIEN} kitas={kitas} />
+        </Fragment>
+      ))}
+      {!metai.length && (
+        <Fragment>
+          <div class="section__head"><h2 class="section__title">Atliekų išvežimo grafikas</h2></div>
+          <p class="empty">Vėlesnis grafikas dar nepaskelbtas</p>
+        </Fragment>
+      )}
+      {pastabos.length > 0 && <ul class="notes">{pastabos.map((p) => <li>{p}</li>)}</ul>}
+      {metai.length > 0 && (automatinis || atnaujinta) && (
+        <p class="source-note">{automatinis && <Fragment>Šaltinis: VšĮ „Gargždų švara“ (<a href={SALTINIS} rel="noopener">gargzdusvara.eu</a>), vietovė – {vietove}</Fragment>}{atnaujintaTekstas(atnaujinta)}</p>
+      )}
+    </div>
+  </section>
+
+  <section class="section section--tint" aria-labelledby="vanduo">
+    <div class="wrap stack">
+      <div class="section__head">
+        <h2 class="section__title" id="vanduo">Vandens tiekimas laistymui</h2>
+        <button class="btn btn--ghost btn--small no-print js-only" type="button" data-spausdinti="vanduo">Spausdinti vandens grafiką</button>
+      </div>
+      <div class:list={['status', v.sezonas ? 'status--water' : 'status--off']}>
+        <span class="status__label" data-vanduo-etikete>{busena.etikete}</span>
+        <span class="status__value" data-vanduo-busena>{busena.reiksme}</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table table--narrow" data-vanduo-lentele>
+          <caption class="visually-hidden">Vandens tiekimo laistymui laikas pagal savaitės dienas</caption>
+          <thead><tr><th scope="col">Diena</th><th scope="col">Laikas</th></tr></thead>
+          <tbody>
+            {DIENOS.map((d, i) => (
+              <tr class:list={{ 'is-now': v.sezonas && i === siandienNr }}><th scope="row">{didzioji(d)}</th><td>{v.dienos[i] || 'Netiekiama'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {v.pastabos.length > 0 && <ul class="notes">{v.pastabos.map((p) => <li>{p}</li>)}</ul>}
+    </div>
+  </section>
+
+  {metai.map((g) => (
+    <Lapas id={String(g.metai)} antraste={`Atliekų išvežimo grafikas ${g.metai} m.`} paantraste={paantraste} pastabos={pastabos} saltinis={lapoSaltinis(g)}>
+      <table class="sheet__table">
+        <thead>
+          <tr>
+            <th scope="col">Mėnuo</th>
+            {g.stulpeliai.map((s) => <th scope="col">{s.rusys.map((r) => <i class="kind-dot" data-rusis={r.id} aria-hidden="true"></i>)} {stulpelioPavadinimas(s.rusys, 'pavadinimas')}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {MENESIAI.map((m, i) => (
+            <tr><th scope="row">{didzioji(m)}</th>{g.stulpeliai.map((s) => <td>{(s.menesiai[i] ?? []).map((d) => Number(d.slice(8))).join(', ') || '–'}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </Lapas>
+  ))}
+  <Lapas id="vanduo" antraste="Vandens tiekimo laistymui grafikas" paantraste={paantraste} pastabos={v.pastabos}>
+    <table class="sheet__table sheet__table--water">
+      <thead><tr><th scope="col">Diena</th><th scope="col">Laikas</th></tr></thead>
+      <tbody>{DIENOS.map((d, i) => <tr><th scope="row">{didzioji(d)}</th><td>{v.dienos[i] || 'Netiekiama'}</td></tr>)}</tbody>
+    </table>
+  </Lapas>
+  <script is:inline type="application/json" id="lentos-duomenys" set:html={JSON.stringify(lenta).replace(/</g, '\\u003c')} />
+</Maketas>

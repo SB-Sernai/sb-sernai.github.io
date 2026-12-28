@@ -1,0 +1,7 @@
+---
+/* Atliekų stulpelio antraštė: spalvoti žymekliai ir pavadinimas (telefone – trumpas). */
+import { stulpelioPavadinimas, type Rusis } from '../lib/atliekos.ts';
+interface Props { rusys: Rusis[] }
+const { rusys } = Astro.props;
+---
+<span class="th-kind">{rusys.map((r) => <i class="kind-dot" data-rusis={r.id} aria-hidden="true"></i>)}<span class="th-kind__full">{stulpelioPavadinimas(rusys, 'pavadinimas')}</span><span class="th-kind__short">{stulpelioPavadinimas(rusys, 'trumpas')}</span></span>

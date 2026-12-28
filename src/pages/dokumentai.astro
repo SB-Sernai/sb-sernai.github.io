@@ -1,0 +1,45 @@
+---
+import PuslapioAntraste from '../components/PuslapioAntraste.astro';
+import Maketas from '../layouts/Maketas.astro';
+import { dokumentai } from '../lib/irasai.ts';
+import { failoDydis } from '../lib/tekstas.ts';
+const grupes = await dokumentai();
+---
+<Maketas pavadinimas="Dokumentai" aprasas="Sodininkų bendrijos „Šernai“ įstatai, taisyklės, susirinkimų protokolai, blankai ir kiti dokumentai PDF formatu.">
+  <PuslapioAntraste pavadinimas="Dokumentai" ivadas="Bendrijos raštai, taisyklės ir kita informacinė medžiaga PDF formatu." />
+  <section class="section">
+    <div class="wrap stack">
+      {grupes.length
+        ? <Fragment>
+            <div class="doc-search no-print js-only">
+              <label class="field-label" for="dokumento-paieska">Ieškoti dokumento</label>
+              <input class="field" id="dokumento-paieska" type="search" placeholder="Pavyzdžiui, protokolas" autocomplete="off" />
+            </div>
+            <p class="empty" role="status" data-nerasta></p>
+            <div>
+              {grupes.map((g) => (
+                <div class="doc-group" data-grupe>
+                  <h2 class="doc-group__title">{g.kategorija}</h2>
+                  <ul class="doc-list">
+                    {g.dokumentai.map((d) => (
+                      <li class="doc" data-dokumentas={[d.pavadinimas, d.aprasymas, g.kategorija, d.data].filter(Boolean).join(' ')}>
+                        <span class="doc__type" aria-hidden="true">{d.pletinys}</span>
+                        <div>
+                          <a class="doc__title" href={d.adresas}>{d.pavadinimas}</a>
+                          {d.aprasymas && <p class="doc__desc">{d.aprasymas}</p>}
+                        </div>
+                        <span class="doc__meta"><time datetime={d.data}>{d.data}</time><br />{d.pletinys}, {failoDydis(d.baitai)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </Fragment>
+        : <p class="empty">Dokumentų dar nėra.</p>}
+    </div>
+  </section>
+  <script>
+    import '../scripts/dokumentai.ts';
+  </script>
+</Maketas>

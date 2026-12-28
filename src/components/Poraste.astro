@@ -1,0 +1,43 @@
+---
+import { SIANDIEN } from '../lib/aplinka.ts';
+import { kontaktai } from '../lib/duomenys.ts';
+import { laisviPuslapiai } from '../lib/irasai.ts';
+import { trumposPareigos } from '../lib/tekstas.ts';
+import { telefonas } from '../lib/telefonas.ts';
+const k = kontaktai();
+const puslapiai = (await laisviPuslapiai()).filter((p) => p.data.rodyti_porasteje);
+const telefonai = k.asmenys.filter((a) => a.telefonas).map((a) => ({ ...telefonas(a.telefonas), kas: trumposPareigos(a.pareigos || a.vardas) }));
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="site-footer__grid">
+      <div>
+        <p class="site-footer__title">Sodininkų bendrija „Šernai“</p>
+        <ul class="site-footer__list">
+          {k.adresas && <li>{k.adresas}</li>}
+          {k.imones_kodas && <li>Juridinio asmens kodas {k.imones_kodas}</li>}
+        </ul>
+      </div>
+      <div>
+        <p class="site-footer__title">Susisiekite</p>
+        <ul class="site-footer__list">
+          {telefonai.map((t) => <li>{t.kas}: {t.nuoroda ? <a href={t.nuoroda}>{t.rodomas}</a> : t.rodomas}</li>)}
+          {k.epastas && <li><a href={`mailto:${k.epastas}`}>{k.epastas}</a></li>}
+        </ul>
+      </div>
+      <div>
+        <p class="site-footer__title">Svetainė</p>
+        <ul class="site-footer__list">
+          <li><a href="/tvarkarasciai/">Tvarkaraščiai</a></li>
+          <li><a href="/dokumentai/">Dokumentai</a></li>
+          {puslapiai.map((p) => <li><a href={`/${p.id}/`}>{p.data.pavadinimas}</a></li>)}
+          <li><a href="/rss.xml">Naujienų RSS</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="site-footer__base">
+      <span>© {SIANDIEN.slice(0, 4)} Sodininkų bendrija „Šernai“</span>
+      <a href="/admin/">Turinio valdymas</a>
+    </div>
+  </div>
+</footer>

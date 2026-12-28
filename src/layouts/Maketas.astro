@@ -1,0 +1,84 @@
+---
+import '../styles/sriftai.css';
+import '../styles/sernai.css';
+import '../styles/papildymai.css';
+import besleyLatin from '@fontsource-variable/besley/files/besley-latin-wght-normal.woff2?url';
+import besleyExt from '@fontsource-variable/besley/files/besley-latin-ext-wght-normal.woff2?url';
+import sourceLatin from '@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url';
+import sourceExt from '@fontsource-variable/source-sans-3/files/source-sans-3-latin-ext-wght-normal.woff2?url';
+import Antraste from '../components/Antraste.astro';
+import Poraste from '../components/Poraste.astro';
+import Svarbu from '../components/Svarbu.astro';
+import { DATA_FIKSUOTA, SIANDIEN } from '../lib/aplinka.ts';
+import { kontaktai, svetaine } from '../lib/duomenys.ts';
+
+interface Props {
+  /** Puslapio pavadinimas; pagrindiniame puslapyje nenurodomas. */
+  pavadinimas?: string | undefined;
+  aprasas?: string | undefined;
+  /** Bendrinimo paveikslėlio adresas (numatytasis – bendras visai svetainei). */
+  paveikslelis?: string | undefined;
+  straipsnioData?: string | undefined;
+  neindeksuoti?: boolean;
+  /** Puslapyje yra spausdinamų lapų. */
+  lapai?: boolean;
+}
+const { pavadinimas, aprasas, paveikslelis, straipsnioData, neindeksuoti = false, lapai = false } = Astro.props;
+const BENDRIJA = 'Sodininkų bendrija „Šernai“';
+const title = pavadinimas ? `${pavadinimas} – ${BENDRIJA}` : BENDRIJA;
+const description = aprasas || svetaine().aprasas;
+const adresas = new URL(Astro.url.pathname, Astro.site).href;
+const vaizdas = new URL(paveikslelis ?? '/bendrinimas.png', Astro.site).href;
+const k = kontaktai();
+const organizacija = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: BENDRIJA,
+  url: Astro.site?.href,
+  logo: new URL('/apple-touch-icon.png', Astro.site).href,
+  address: k.adresas || undefined,
+  email: k.epastas || undefined,
+  sameAs: k.facebook ? [k.facebook] : undefined,
+};
+---
+<!doctype html>
+<html lang="lt" data-diena={SIANDIEN} data-fiksuota={DATA_FIKSUOTA ? '' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    {[sourceLatin, sourceExt, besleyLatin, besleyExt].map((href) => (
+      <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />
+    ))}
+    {neindeksuoti ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={adresas} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title={`${BENDRIJA} – naujienos`} href="/rss.xml" />
+    <meta name="theme-color" content="#1b4d3a" />
+    <meta property="og:site_name" content={BENDRIJA} />
+    <meta property="og:locale" content="lt_LT" />
+    <meta property="og:type" content={straipsnioData ? 'article' : 'website'} />
+    <meta property="og:title" content={pavadinimas ?? BENDRIJA} />
+    <meta property="og:description" content={description} />
+    {!neindeksuoti && <meta property="og:url" content={adresas} />}
+    <meta property="og:image" content={vaizdas} />
+    {!paveikslelis && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+    {straipsnioData && <meta property="article:published_time" content={straipsnioData} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(organizacija).replace(/</g, '\\u003c')} />
+  </head>
+  <body>
+    <a class="skip-link" href="#turinys">Pereiti prie turinio</a>
+    <Antraste />
+    <Svarbu />
+    <main id="turinys" class:list={{ 'has-sheets': lapai }}>
+      <slot />
+    </main>
+    <Poraste />
+    <script>
+      import '../scripts/svetaine.ts';
+    </script>
+  </body>
+</html>
