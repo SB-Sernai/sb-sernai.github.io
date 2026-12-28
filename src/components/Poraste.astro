@@ -2,7 +2,7 @@
 import { SIANDIEN } from '../lib/aplinka.ts';
 import { kontaktai } from '../lib/duomenys.ts';
 import { laisviPuslapiai } from '../lib/irasai.ts';
-import { trumposPareigos } from '../lib/tekstas.ts';
+import { adresas, trumposPareigos } from '../lib/tekstas.ts';
 import { telefonas } from '../lib/telefonas.ts';
 const k = kontaktai();
 const puslapiai = (await laisviPuslapiai()).filter((p) => p.data.rodyti_porasteje);
@@ -14,7 +14,7 @@ const telefonai = k.asmenys.filter((a) => a.telefonas).map((a) => ({ ...telefona
       <div>
         <p class="site-footer__title">Sodininkų bendrija „Šernai“</p>
         <ul class="site-footer__list">
-          {k.adresas && <li>{k.adresas}</li>}
+          {k.adresas && <li>{adresas(k.adresas)}</li>}
           {k.imones_kodas && <li>Juridinio asmens kodas {k.imones_kodas}</li>}
         </ul>
       </div>

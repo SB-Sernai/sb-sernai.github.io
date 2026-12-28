@@ -2,11 +2,12 @@
 import PuslapioAntraste from '../components/PuslapioAntraste.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { kontaktai } from '../lib/duomenys.ts';
+import { adresas } from '../lib/tekstas.ts';
 import { telefonas } from '../lib/telefonas.ts';
 const k = kontaktai();
 ---
 <Maketas pavadinimas="Kontaktai" aprasas="Sodininkų bendrijos „Šernai“ valdybos, buhalterės ir santechniko telefonai, buveinės adresas ir mokėjimo rekvizitai.">
-  <PuslapioAntraste pavadinimas="Kontaktai" ivadas={k.adresas} />
+  <PuslapioAntraste pavadinimas="Kontaktai" ivadas={adresas(k.adresas)} />
   <section class="section">
     <div class="wrap stack stack--loose">
       {k.asmenys.length > 0 && (
@@ -39,7 +40,7 @@ const k = kontaktai();
           {k.banko_saskaita && <Fragment><dt>Banko sąskaita</dt><dd><span class="copy-row"><span id="saskaita">{k.banko_saskaita}</span> <button class="btn btn--ghost btn--small js-only" type="button" data-kopijuoti="saskaita">Kopijuoti sąskaitos numerį</button></span></dd></Fragment>}
           {k.bankas && <Fragment><dt>Bankas</dt><dd>{k.bankas}</dd></Fragment>}
           {k.imones_kodas && <Fragment><dt>Juridinio asmens kodas</dt><dd>{k.imones_kodas}</dd></Fragment>}
-          {k.adresas && <Fragment><dt>Buveinės adresas</dt><dd>{k.adresas} <a href={k.zemelapio_nuoroda} rel="noopener">Rodyti žemėlapyje</a></dd></Fragment>}
+          {k.adresas && <Fragment><dt>Buveinės adresas</dt><dd>{adresas(k.adresas)} <a href={k.zemelapio_nuoroda} rel="noopener">Rodyti žemėlapyje</a></dd></Fragment>}
           {k.epastas && <Fragment><dt>El. paštas</dt><dd><a href={`mailto:${k.epastas}`}>{k.epastas}</a></dd></Fragment>}
           {k.facebook && <Fragment><dt>„Facebook“</dt><dd><a href={k.facebook} rel="noopener">Sodininkų bendrija Šernai</a></dd></Fragment>}
         </dl>

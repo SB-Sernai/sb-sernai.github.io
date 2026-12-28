@@ -28,7 +28,11 @@ const patikrinti = (page: Page, telefonas: boolean) => page.evaluate((tikrintiDy
     // Nuorodoms sakinio viduje dydžio reikalavimas netaikomas (WCAG 2.5.8 išimtis)
     const eilute = e.closest('p, li, dd, h2, h3');
     if (e.matches('a:not(.btn)') && eilute && (eilute.textContent ?? '').trim().length > (e.textContent ?? '').trim().length + 3) continue;
-    if (r.height < 43.5 || r.width < 43.5) mazi.push(`${vardas(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
+    // Lietimo plotas gali būti didesnis už patį elementą (::after), todėl tikrinama, į ką pataikoma
+    e.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const v = e.getClientRects()[0] ?? r;
+    const pataiko = (dy: number): boolean => e.contains(document.elementFromPoint(v.left + v.width / 2, v.top + v.height / 2 + dy));
+    if (r.width < 43.5 || (r.height < 43.5 && !(pataiko(-21) && pataiko(21)))) mazi.push(`${vardas(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
   return { slinkimas: document.documentElement.scrollWidth - plotis, islenda: islenda.slice(0, 5), mazi: mazi.slice(0, 8) };
 }, telefonas);

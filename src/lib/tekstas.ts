@@ -52,3 +52,6 @@ export function trumposPareigos(pareigos: string): string {
   const t = pareigos.replace(/^valdybos\s+/i, '');
   return t.charAt(0).toLocaleUpperCase('lt') + t.slice(1);
 }
+
+/** Adreso trumpiniai („Klaipėdos r. sav.“) nenukeliami į kitą eilutę atskirai nuo žodžio. */
+export const adresas = (t: string): string => t.replace(/ (?=(?:al|g|k|r|sav|sen|pr)\.)/g, '\u00a0').replace(/\. (?=\d)/g, '.\u00a0');

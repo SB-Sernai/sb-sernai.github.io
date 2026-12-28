@@ -98,7 +98,7 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
             <p class="plot__text">{[trumposPareigos(pirmas.pareigos), pirmas.vardas].filter(Boolean).join(' ')}</p>
             <p class="plot__data">{tel.nuoroda ? <a href={tel.nuoroda}>{tel.rodomas}</a> : tel.rodomas}</p>
           </Fragment>}
-          {kitiTekstas && <p class="plot__text">{didzioji(kitiTekstas)} – kontaktų puslapyje.</p>}
+          {kitiTekstas && <p class="plot__text">{didzioji(kitiTekstas)}{'\u00a0'}– kontaktų puslapyje.</p>}
         </div>
       </div>
     </div>

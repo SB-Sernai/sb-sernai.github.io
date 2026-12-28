@@ -15,7 +15,13 @@ html:not(.js) .nav-toggle { display: none; }
 .lightbox :focus-visible { outline-color: var(--medetka); }
 
 /* Ilgas žodis ar adresas, netelpantis į eilutę (siauras ekranas, padidintas tekstas), skaidomas */
-body { overflow-wrap: break-word; }
+body { overflow-wrap: break-word; text-wrap: pretty; }
+/* Du svarbiausi faktai ir būsenos: be vienišo žodžio paskutinėje eilutėje */
+.week__fact dd, .status__value { text-wrap: balance; }
+
+/* „Besley“ lygiaplotis nulis (tabular-nums) yra visada plonas – šrifto klaida, todėl
+   antraščių šriftu rašomi skaičiai naudoja įprastus skaitmenis */
+h1, h2, h3, h4, .day__num, .event__day, .site-footer__title { font-variant-numeric: normal; }
 .facts dd, .doc > div, .plot, .person { min-width: 0; }
 
 /* Straipsnio nuotrauka ir turinio smulkmenos */
@@ -24,7 +30,7 @@ body { overflow-wrap: break-word; }
 .article__photo figcaption { margin-top: var(--s-2); color: var(--pilka); font-size: var(--t-sm); }
 .prose h3 { margin-top: 1.4em; font-size: var(--t-lg); }
 .prose ol { list-style: decimal; padding-left: 1.4em; }
-.prose blockquote { margin: 0; padding-left: var(--s-4); border-left: 6px solid var(--linija); }
+.prose blockquote { margin: 1em 0 0; padding-left: var(--s-4); border-left: 6px solid var(--linija); }
 .prose img { height: auto; border-radius: var(--kampas); }
 .fb-link { margin-top: var(--s-5); }
 
@@ -121,6 +127,8 @@ html:has(.lightbox[open]) { overflow: hidden; }
 .sheet { display: none; }
 
 @media (max-width: 48rem) {
+  /* „Naujienos“ ir „Visos naujienos“ 390 px ekrane telpa vienoje eilutėje */
+  .section__head { column-gap: var(--s-3); }
   .pager { grid-template-columns: 1fr 1fr; }
   .pager__now { grid-column: 1 / -1; grid-row: 1; }
   .pager__prev { grid-column: 1; }
@@ -134,7 +142,7 @@ html:has(.lightbox[open]) { overflow: hidden; }
 @media (pointer: coarse) {
   /* Pavienės nuorodos – bent 44 px aukščio, kad būtų lengva pataikyti pirštu */
   .pager a, .links a, .crumbs a, .site-footer a, .section__all, .week__more a, .back a,
-  .event__title a, .album__title a, .plot__title a, .plot__data a, .person__tel {
+  .plot__data a, .person__tel {
     display: inline-flex;
     align-items: center;
     min-width: 44px;
@@ -143,6 +151,13 @@ html:has(.lightbox[open]) { overflow: hidden; }
   }
   .site-footer__list { gap: 0; }
   .site-footer__list li:not(:has(a)) { padding-block: var(--s-1); }
+  /* Antraščių nuorodų lietimo plotas didesnis už tekstą, išdėstymas nesikeičia */
+  .event__title a, .album__title a, .plot__title a, .news-item__title a { position: relative; }
+  .event__title a::after, .album__title a::after, .plot__title a::after, .news-item__title a::after {
+    content: "";
+    position: absolute;
+    inset: -0.35rem 0;
+  }
   /* Eilutėje esančių nuorodų plotas padidinamas nekeičiant eilučių aukščio */
   .facts dd a { display: inline-block; padding-block: 0.5em; margin-block: -0.5em; }
   .field { min-height: 44px; }

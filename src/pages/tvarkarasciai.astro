@@ -58,7 +58,7 @@ const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean
       )}
       {pastabos.length > 0 && <ul class="notes">{pastabos.map((p) => <li>{p}</li>)}</ul>}
       {metai.length > 0 && (automatinis || atnaujinta) && (
-        <p class="source-note">{automatinis && <Fragment>Šaltinis: VšĮ „Gargždų švara“ (<a href={SALTINIS} rel="noopener">gargzdusvara.eu</a>), vietovė – {vietove}</Fragment>}{atnaujintaTekstas(atnaujinta)}</p>
+        <p class="source-note">{automatinis && <Fragment>Šaltinis: VšĮ „Gargždų švara“ (<a href={SALTINIS} rel="noopener">gargzdusvara.eu</a>), vietovė – {vietove}</Fragment>}{atnaujinta && <Fragment> Duomenys atnaujinti <time datetime={atnaujinta} style="white-space: nowrap">{atnaujinta}</time>.</Fragment>}</p>
       )}
     </div>
   </section>
