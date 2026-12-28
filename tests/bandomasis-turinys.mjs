@@ -1,11 +1,13 @@
 /* Sudaro bandomąjį svetainės turinį kataloge .bandymai/ (į repozitoriją jis nepatenka):
-   tikras turinys + tai, ko jame dar nėra – daug naujienų, svarbus pranešimas, priedai,
-   dokumentai, albumas su nuotraukomis, nepilni ir klaidingi įrašai. */
+   daug naujienų, svarbus pranešimas, priedai, dokumentai, albumas su nuotraukomis, nepilni ir
+   klaidingi įrašai. Pagrindas – tests/pavyzdziai/turinys, o ne tikras svetainės turinys: testai
+   vykdomi prieš publikuojant ir neturi priklausyti nuo to, ką įvedė administratorius. */
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import YAML from 'yaml';
 
+const PAVYZDYS = 'tests/pavyzdziai/turinys';
 const PDF = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%${'x'.repeat(180_000)}\n%%EOF\n`;
 
 /** @param {'pilnas' | 'tuscias'} rusis
@@ -14,8 +16,11 @@ export async function paruostiTurini(rusis, vardas = rusis) {
   const saknis = path.resolve('.bandymai', `turinys-${vardas}`);
   const viesas = path.resolve('.bandymai', `viesas-${vardas}`);
   for (const k of [saknis, viesas]) rmSync(k, { recursive: true, force: true });
-  cpSync('public', viesas, { recursive: true });
-  cpSync('src/data', path.join(saknis, 'data'), { recursive: true });
+  const ikelti = path.join('public', 'dokumentai');
+  cpSync('public', viesas, { recursive: true, filter: (f) => !path.normalize(f).startsWith(ikelti) });
+  cpSync(`${PAVYZDYS}/data`, path.join(saknis, 'data'), { recursive: true });
+  // Atliekų rūšys per /admin nekeičiamos – tikrinamos tikrosios
+  cpSync('src/data/atlieku-rusys.yml', path.join(saknis, 'data/atlieku-rusys.yml'));
   for (const k of ['naujienos', 'renginiai', 'dokumentai', 'albumai', 'atlieku-grafikai', 'puslapiai']) {
     mkdirSync(path.join(saknis, 'content', k, 'nuotraukos'), { recursive: true });
   }
@@ -33,7 +38,7 @@ export async function paruostiTurini(rusis, vardas = rusis) {
     return { SB_TURINYS: saknis, SB_VIESAS: viesas };
   }
 
-  cpSync('src/content', path.join(saknis, 'content'), { recursive: true });
+  cpSync(`${PAVYZDYS}/content`, path.join(saknis, 'content'), { recursive: true });
   const foto = async (f, w, h, spalva) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${spalva}"/><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 3}" fill="#f2b807"/><path d="M0 ${h}L${w / 3} ${h / 2}L${w / 1.5} ${h}Z" fill="#1b4d3a"/></svg>`;
     await sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toFile(path.join(saknis, 'content', f));
@@ -46,7 +51,13 @@ export async function paruostiTurini(rusis, vardas = rusis) {
     foto('albumai/nuotraukos/kvadratas.jpg', 1200, 1200, '#b7c7d9'),
     foto('albumai/nuotraukos/plati.jpg', 2000, 900, '#dcd3e6'),
   ]);
-  for (const f of ['protokolas.pdf', 'istatai.pdf', 'prasymas.pdf']) writeFileSync(path.join(viesas, 'dokumentai', f), PDF);
+  writeFileSync(path.join(saknis, 'content/albumai/nuotraukos/piesinys.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#c9d8b6"/><circle cx="400" cy="300" r="160" fill="#f2b807"/></svg>');
+  mkdirSync(path.join(viesas, 'dokumentai/senas'), { recursive: true });
+  for (const f of [
+    'protokolas.pdf', 'istatai.pdf', 'prasymas.pdf', 'Priedas Nr. 2 (Šernai & Ko).PDF', 'is-teksto.pdf',
+    // Į šiuos niekas nenurodo arba nurodo tik nepublikuojamas įrašas
+    'istrintos-naujienos.pdf', 'Istatai.PDF.pdf', 'nepublikuojamo.pdf', 'senas/likęs 100%.pdf',
+  ]) writeFileSync(path.join(viesas, 'dokumentai', f), PDF);
 
   const pastraipa = 'Čia bandomasis tekstas, skirtas patikrinti, kaip puslapyje atrodo įprasto ilgio pastraipa su lietuviškomis raidėmis ą, č, ę, ė, į, š, ų, ū, ž.';
   for (let i = 1; i <= 22; i++) {
@@ -55,10 +66,11 @@ export async function paruostiTurini(rusis, vardas = rusis) {
   rasyti('content/naujienos/2026-07-25-visi-laukai.md', {
     pavadinimas: 'Bandomasis svarbus pranešimas: kelio remontas prie bendrijos įvažiavimo', data: '2026-07-25', svarbu: true, svarbu_iki: '2099-01-01',
     nuotrauka: './nuotraukos/bandymas.jpg', nuotraukos_aprasymas: 'Bandomasis paveikslėlis',
-    priedai: [{ pavadinimas: 'Bandomasis priedas', failas: '/dokumentai/protokolas.pdf' }, { pavadinimas: 'Dingęs priedas', failas: '/dokumentai/nera.pdf' }],
-  }, `${pastraipa}\n\n## Antraštė\n\n${pastraipa} [Nuoroda](/kontaktai/).\n\n- pirmas\n- antras\n\n1. vienas\n2. du\n\n> Citata\n\n![Nuotrauka tekste](./nuotraukos/bandymas.jpg)\n\n![Dingusi](./nuotraukos/nera.jpg)\n\n### Mažesnė antraštė\n\nIlgas adresas https://www.pavyzdys.lt/labai/ilgas/kelias/be/tarpu/${'a'.repeat(70)}`);
+    priedai: [{ pavadinimas: 'Bandomasis priedas', failas: '/dokumentai/protokolas.pdf' }, { pavadinimas: 'Dingęs priedas', failas: '/dokumentai/nera.pdf' },
+      { pavadinimas: 'Priedas didžiosiomis raidėmis', failas: '/dokumentai/Priedas Nr. 2 (Šernai & Ko).PDF' }],
+  }, `${pastraipa}\n\n## Antraštė\n\n${pastraipa} [Nuoroda](/kontaktai/) ir [dokumentas](https://sbsernai.lt/dokumentai/is-teksto.pdf#page=2).\n\n- pirmas\n- antras\n\n1. vienas\n2. du\n\n> Citata\n\n![Nuotrauka tekste](./nuotraukos/bandymas.jpg)\n\n![Dingusi](./nuotraukos/nera.jpg)\n\n### Mažesnė antraštė\n\nIlgas adresas https://www.pavyzdys.lt/labai/ilgas/kelias/be/tarpu/${'a'.repeat(70)}`);
   rasyti('content/naujienos/2026-07-24-facebook.md', { pavadinimas: 'Bandomasis įrašas iš „Facebook“', data: '2026-07-24', saltinis: 'facebook', fb_nuoroda: 'https://www.facebook.com/SodininkuBendrijaSernai' }, pastraipa);
-  rasyti('content/naujienos/2026-07-23-be-pavadinimo.md', { data: '2026-07-23' }, pastraipa);
+  rasyti('content/naujienos/2026-07-23-be-pavadinimo.md', { data: '2026-07-23', priedai: [{ pavadinimas: 'Priedas', failas: '/dokumentai/nepublikuojamo.pdf' }] }, pastraipa);
   rasyti('content/renginiai/2026-08-01-bandomasis.md', { pavadinimas: 'Bandomoji talka', data: '2026-08-01', laikas: '11:00', vieta: 'Prie bendrijos būstinės' }, pastraipa);
   rasyti('content/renginiai/2026-08-09-bandomasis.md', { pavadinimas: 'Bandomasis renginys be laiko', data: '2026-08-09' }, '');
 
@@ -73,6 +85,7 @@ export async function paruostiTurini(rusis, vardas = rusis) {
     pavadinimas: 'Bandomasis albumas', data: '2026-07-20', aprasymas: 'Bandomasis albumo aprašymas.',
     nuotraukos: [n('gulscia.jpg', 'Gulsčia nuotrauka'), n('stacia.jpg'), n('maza.jpg', 'Maža nuotrauka su ilgesniu aprašymu, kuris netelpa į vieną eilutę'), n('kvadratas.jpg'), n('plati.jpg'), n('nera.jpg')],
   });
+  rasyti('content/albumai/2026-06-01-piesiniai.yml', { pavadinimas: 'Bandomieji piešiniai', data: '2026-06-01', nuotraukos: [n('piesinys.svg', 'Piešinys')] });
   rasyti('content/albumai/2026-07-01-tuscias.yml', { pavadinimas: 'Tuščias albumas', data: '2026-07-01', nuotraukos: [] });
   rasyti('content/puslapiai/bandomasis.md', { pavadinimas: 'Bandomasis puslapis', rodyti_porasteje: true }, pastraipa);
   rasyti('content/puslapiai/kontaktai.md', { pavadinimas: 'Užimtas adresas' }, pastraipa);

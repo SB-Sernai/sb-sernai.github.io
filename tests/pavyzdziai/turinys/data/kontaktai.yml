@@ -1,0 +1,22 @@
+# Išgalvoti duomenys: testai neturi priklausyti nuo to, ką įveda administratorius
+asmenys:
+  - pareigos: Valdybos pirmininkas
+    vardas: Vardenis Pavardenis
+    telefonas: 0 600 00001
+  - pareigos: Buhalterė
+    telefonas: 0 600 00002
+    pastaba: Kas antrą šeštadienį budi bendrijos būstinėje.
+  - pareigos: Santechnikas
+    telefonas: 0 600 00003
+valdyba:
+  - Vardenis Pavardenis (pirmininkas)
+  - Vardenė Pavardenienė
+  - Ilgavardė Ilgapavardaitytė
+adresas: Bandomoji al. 2, Pavyzdžių k., Pavyzdžių sen., Klaipėdos r. sav.
+mokestiniai_lapai: Antradieniais, ketvirtadieniais 9–13 val. ir šeštadieniais 9–14 val. bendrijos būstinėje galite pasiimti mokestinius lapus. Kas antrą šeštadienį bendrijoje budi buhalterė.
+gavejas: Sodininkų bendrija „Pavyzdys“
+banko_saskaita: LT00 0000 0000 0000 0000
+bankas: Bankas
+imones_kodas: "000000000"
+epastas: bandymas@example.com
+facebook: https://www.facebook.com/pavyzdys

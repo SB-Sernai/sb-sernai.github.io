@@ -19,8 +19,9 @@ after(() => { for (const k of katalogai) rmSync(k, { recursive: true, force: tru
 function paruosti(): { katalogas: string; metai: (m: number) => Metai; rasyti: (m: number, t: Metai) => void } {
   const katalogas = mkdtempSync(path.join(tmpdir(), 'sb-grafikas-'));
   katalogai.push(katalogas);
-  cpSync('src/data', path.join(katalogas, 'data'), { recursive: true });
-  cpSync('src/content/atlieku-grafikai', path.join(katalogas, 'content/atlieku-grafikai'), { recursive: true });
+  // Ne tikras turinys: testai neturi priklausyti nuo to, ką įvedė administratorius
+  cpSync('tests/pavyzdziai/turinys', katalogas, { recursive: true });
+  cpSync('src/data/atlieku-rusys.yml', path.join(katalogas, 'data/atlieku-rusys.yml'));
   const kelias = (m: number): string => path.join(katalogas, `content/atlieku-grafikai/${m}.yml`);
   return { katalogas, metai: (m) => YAML.parse(readFileSync(kelias(m), 'utf8')), rasyti: (m, t) => writeFileSync(kelias(m), YAML.stringify(t)) };
 }

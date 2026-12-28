@@ -34,7 +34,7 @@ for (const [f, h] of turinys) {
     const u = new URL(a, SVETAINE + puslapis);
     const tikslas = rasti(u.pathname);
     if (!tikslas) klaidos.add(`${puslapis}: nutrūkusi nuoroda ${a}`);
-    else if (u.hash && !(turinys.get(tikslas) ?? '').includes(`id="${decodeURIComponent(u.hash.slice(1))}"`)) {
+    else if (u.hash && turinys.has(tikslas) && !turinys.get(tikslas).includes(`id="${decodeURIComponent(u.hash.slice(1))}"`)) {
       klaidos.add(`${puslapis}: puslapyje nėra žymos ${a}`);
     }
   }

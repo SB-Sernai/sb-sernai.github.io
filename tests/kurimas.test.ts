@@ -1,7 +1,7 @@
 /* Ar svetainė susikuria su neužpildytu, nepilnu ir klaidingu turiniu */
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { kurti as kurtiSvetaine } from './kurti.mjs';
@@ -37,5 +37,14 @@ test('pilnas turinys: klaidingi įrašai praleidžiami su įspėjimu, kiti rodom
   assert.match(n, /srcset="[^"]+\.webp/);
   assert.doesNotMatch(puslapis('dokumentai/'), /Dokumentas be failo/);
   assert.match(puslapis('kontaktai/'), /id="rekvizitai"/);
+  assert.match(puslapis('galerija/2026-06-01-piesiniai/'), /\.svg/);
   assert.ok(!existsSync('.bandymai/pilnas/galerija/2026-07-01-tuscias'));
+
+  // Publikuojami tik tie įkelti failai, į kuriuos nurodo puslapiai: sąrašas, priedas, nuoroda tekste
+  assert.deepEqual(readdirSync('.bandymai/pilnas/dokumentai', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => f.name).sort(), [
+    'Priedas Nr. 2 (Šernai & Ko).PDF', 'index.html', 'is-teksto.pdf', 'istatai.pdf', 'prasymas.pdf', 'protokolas.pdf',
+  ]);
+  const pranesimas = isvestis.split('\n').find((e) => e.includes('Nepublikuojami failai')) ?? '';
+  for (const f of ['istrintos-naujienos.pdf', 'Istatai.PDF.pdf', 'nepublikuojamo.pdf', 'senas/likęs 100%']) assert.ok(pranesimas.includes(f), `turi pranešti: ${f}`);
+  assert.match(n, /href="\/dokumentai\/Priedas%20Nr\.%202%20\(%C5%A0ernai%20(?:&amp;|&#38;|&)%20Ko\)\.PDF"/);
 });

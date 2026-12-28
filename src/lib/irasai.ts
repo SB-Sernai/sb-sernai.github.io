@@ -7,6 +7,7 @@ import { SIANDIEN, TURINYS, VIESAS, ispeti } from './aplinka.ts';
 import { metuDatos, sujungti, type IsvezimoDatos } from './atliekos.ts';
 import { pridetiDienu, type Iso } from './datos.ts';
 import { atliekuRusys, vanduo } from './duomenys.ts';
+import { atkoduoti } from './publikuojami-dokumentai.ts';
 import type { LentosDuomenys, LentosRenginys } from './savaite.ts';
 import { istrauka, tarpai } from './tekstas.ts';
 
@@ -71,12 +72,12 @@ export interface Failas { pavadinimas: string; adresas: string; baitai: number; 
 export function failas(kur: string, pavadinimas: string | undefined, adresas: string | undefined): Failas | null {
   if (!adresas) return null;
   try {
-    const vietinis = `/${decodeURI(adresas).replace(/^\/+/, '')}`;
+    const vietinis = `/${atkoduoti(adresas).replace(/^\/+/, '')}`;
     const pilnas = path.join(VIESAS, vietinis);
     if (!pilnas.startsWith(VIESAS)) throw new Error('už katalogo ribų');
     return {
       pavadinimas: pavadinimas ?? path.basename(vietinis),
-      adresas: encodeURI(vietinis),
+      adresas: encodeURI(vietinis).replace(/[?#]/g, encodeURIComponent),
       baitai: statSync(pilnas).size,
       pletinys: path.extname(vietinis).slice(1).toUpperCase() || 'PDF',
     };

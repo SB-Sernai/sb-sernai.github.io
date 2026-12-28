@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
+import { pasalintiNenaudojamus, pranesimas } from './src/lib/publikuojami-dokumentai.ts';
 import { tarpai } from './src/lib/tekstas.ts';
 
 /* Bandomajam kūrimui (tests/) turinys, viešas katalogas ir rezultatas imami iš kitur */
@@ -28,6 +29,21 @@ const neskaidomiTarpai = {
   },
 };
 
+/** Įkelti dokumentai, į kuriuos nebenurodo nė vienas puslapis, nepublikuojami. */
+const tikNaudojamiDokumentai = () => {
+  let viesas;
+  return {
+    name: 'tik-naudojami-dokumentai',
+    hooks: {
+      'astro:config:done': ({ config }) => { viesas = fileURLToPath(config.publicDir); },
+      'astro:build:done': ({ dir }) => {
+        const nenaudojami = pasalintiNenaudojamus(fileURLToPath(dir), viesas);
+        if (nenaudojami.length) console.log(pranesimas(nenaudojami, Boolean(process.env.GITHUB_ACTIONS)));
+      },
+    },
+  };
+};
+
 export default defineConfig({
   site: 'https://sbsernai.lt',
   output: 'static',
@@ -35,7 +51,7 @@ export default defineConfig({
   build: { format: 'directory' },
   publicDir: process.env.SB_VIESAS ?? './public',
   ...(bandymas ? { outDir: `./.bandymai/${bandymas}`, cacheDir: `./.bandymai/podelis-${bandymas}` } : {}),
-  integrations: [sitemap()],
+  integrations: [sitemap(), tikNaudojamiDokumentai()],
   image: { layout: 'constrained' },
   markdown: {
     processor: satteri({

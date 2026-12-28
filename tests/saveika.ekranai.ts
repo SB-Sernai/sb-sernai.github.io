@@ -48,7 +48,7 @@ test.describe('telefonas', () => {
     const b = page.getByRole('button', { name: 'Kopijuoti sąskaitos numerį' });
     await b.tap();
     await expect(page.getByRole('button', { name: 'Nukopijuota' })).toBeVisible();
-    expect(await page.evaluate(() => (window as unknown as { nukopijuota: string }).nukopijuota)).toBe('LT057300010002327966');
+    expect(await page.evaluate(() => (window as unknown as { nukopijuota: string }).nukopijuota)).toBe('LT000000000000000000');
     await expect(b).toBeVisible({ timeout: 4000 });
   });
 
@@ -110,7 +110,7 @@ test.describe('telefonas', () => {
     await page.getByRole('button', { name: 'Rodyti naujausius įrašus čia' }).tap();
     await expect(page.locator('.fb__frame')).toBeVisible();
     await expect.poll(() => uzklausos.length).toBe(1);
-    expect(new URL(uzklausos[0] ?? '').searchParams.get('href')).toBe('https://www.facebook.com/SodininkuBendrijaSernai');
+    expect(new URL(uzklausos[0] ?? '').searchParams.get('href')).toBe('https://www.facebook.com/pavyzdys');
     await expect(page.getByRole('link', { name: 'Atidaryti „Facebook“ puslapį' })).toBeVisible();
   });
 
@@ -124,7 +124,7 @@ test.describe('telefonas', () => {
 
   test('telefonas, el. paštas ir adresas – vienu bakstelėjimu', async ({ page }) => {
     await page.goto('/kontaktai/');
-    await expect(page.locator('a.person__tel').first()).toHaveAttribute('href', 'tel:+37064692112');
+    await expect(page.locator('a.person__tel').first()).toHaveAttribute('href', 'tel:+37060000001');
     await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'Rodyti žemėlapyje' })).toHaveAttribute('href', /^https:\/\//);
   });

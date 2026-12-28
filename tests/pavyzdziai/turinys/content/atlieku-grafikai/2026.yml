@@ -1,0 +1,64 @@
+metai: 2026
+menesiai:
+  sausis:
+    komunalines: 1, 15, 29
+    plastikas_popierius: 1, 15, 29
+    stiklas: ""
+    zaliosios: ""
+  vasaris:
+    komunalines: 12, 26
+    plastikas_popierius: 12, 26
+    stiklas: "5"
+    zaliosios: ""
+  kovas:
+    komunalines: 12, 26
+    plastikas_popierius: 12, 26
+    stiklas: ""
+    zaliosios: ""
+  balandis:
+    komunalines: 9, 23
+    plastikas_popierius: 9, 23
+    stiklas: "30"
+    zaliosios: 18, 29
+  geguze:
+    komunalines: 7, 21
+    plastikas_popierius: 7, 21
+    stiklas: ""
+    zaliosios: "29"
+  birzelis:
+    komunalines: 4, 18
+    plastikas_popierius: 4, 18
+    stiklas: ""
+    zaliosios: "29"
+  liepa:
+    komunalines: 2, 16, 30
+    plastikas_popierius: 2, 16, 30
+    stiklas: "23"
+    zaliosios: "29"
+  rugpjutis:
+    komunalines: 13, 27
+    plastikas_popierius: 13, 27
+    stiklas: ""
+    zaliosios: "29"
+  rugsejis:
+    komunalines: 10, 24
+    plastikas_popierius: 10, 24
+    stiklas: ""
+    zaliosios: "29"
+  spalis:
+    komunalines: 8, 22
+    plastikas_popierius: 8, 22
+    stiklas: "15"
+    zaliosios: "29"
+  lapkritis:
+    komunalines: 5, 19
+    plastikas_popierius: 5, 19
+    stiklas: ""
+    zaliosios: 15, 29
+  gruodis:
+    komunalines: 3, 17, 31
+    plastikas_popierius: 3, 17, 31
+    stiklas: ""
+    zaliosios: ""
+atnaujinta: 2026-12-28
+saltinis: automatinis
