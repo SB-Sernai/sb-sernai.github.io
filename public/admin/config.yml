@@ -6,9 +6,7 @@ backend:
   name: github
   repo: SB-Sernai/sb-sernai.github.io
   branch: main
-  # false – išsaugota iškart publikuojama, o viršuje atsiranda mygtukas „Publish Changes“:
-  # jis perkuria svetainę ir pasitikrina atliekų grafiką
-  skip_ci: false
+  # skip_ci tyčia nenurodyta: kiekvienas išsaugojimas publikuojamas, o mygtukas yra vienas – „Save“
   auth_methods: [token]
   commit_messages:
     create: '{{collection}}: {{fields.pavadinimas | default(''{{slug}}'')}}'
@@ -52,6 +50,8 @@ output:
 
 editor:
   preview: false
+  second_pane: false
+  assistant: false
 
 collections:
   - name: naujienos
@@ -61,7 +61,7 @@ collections:
     icon: newspaper
     folder: src/content/naujienos
     identifier_field: pavadinimas
-    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
     summary: '{{data}} – {{pavadinimas}}'
     sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
     media_folder: nuotraukos
@@ -72,7 +72,7 @@ collections:
       - { name: santrauka, label: Trumpa santrauka, widget: text, required: false, maxlength: 220, hint: "Rodoma naujienų sąraše. Palikus tuščią, bus paimta teksto pradžia." }
       - { name: nuotrauka, label: Nuotrauka, widget: image, required: false, choose_url: false, hint: Nebūtina. }
       - { name: nuotraukos_aprasymas, label: Nuotraukos aprašymas, widget: string, required: false, hint: Vienu sakiniu – kas matoma nuotraukoje. }
-      - { name: svarbu, label: Svarbus pranešimas, widget: boolean, default: false, hint: "Pažymėjus, naujiena rodoma raudonoje juostoje visų puslapių viršuje." }
+      - { name: svarbu, label: Svarbus pranešimas, widget: boolean, required: false, default: false, hint: "Pažymėjus, naujiena rodoma raudonoje juostoje visų puslapių viršuje." }
       - { name: svarbu_iki, label: Rodyti juostoje iki, widget: datetime, type: date, format: YYYY-MM-DD, required: false, hint: Palikus tuščią – 14 dienų nuo paskelbimo. }
       - name: priedai
         label: Priedai (PDF)
@@ -103,7 +103,7 @@ collections:
     icon: event
     folder: src/content/renginiai
     identifier_field: pavadinimas
-    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
     summary: '{{data}} – {{pavadinimas}}'
     sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
     media_folder: nuotraukos
@@ -124,13 +124,13 @@ collections:
   - name: dokumentai
     label: Dokumentai
     label_singular: Dokumentas
-    description: PDF dokumentai nariams – įstatai, protokolai, blankai.
+    description: "PDF dokumentai nariams – įstatai, protokolai, blankai. Ištrynus dokumentą, jis dingsta iš svetainės; pats failas lieka skiltyje „Assets“, kol ištrinsite ir jį."
     icon: description
     folder: src/content/dokumentai
     extension: yml
     format: yaml
     identifier_field: pavadinimas
-    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
     summary: '{{data}} – {{pavadinimas}}'
     sortable_fields: { fields: [data, pavadinimas, kategorija], default: { field: data, direction: descending } }
     media_folder: /public/dokumentai
@@ -154,7 +154,7 @@ collections:
     extension: yml
     format: yaml
     identifier_field: pavadinimas
-    slug: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}'
+    slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
     summary: '{{data}} – {{pavadinimas}}'
     sortable_fields: { fields: [data, pavadinimas], default: { field: data, direction: descending } }
     media_folder: nuotraukos
@@ -181,13 +181,13 @@ collection_groups:
       - name: atlieku-grafikai
         label: Metų grafikai
         label_singular: Metų grafikas
-        description: "Grafikas kasnakt atnaujinamas automatiškai iš „Gargždų švaros“. Norėdami atnaujinti dabar, viršuje spauskite „Publish Changes“. Ranka pildykite tik išjungę automatinį atnaujinimą nustatymuose."
+        description: "Grafikas kasnakt atnaujinamas automatiškai iš „Gargždų švaros“. Norėdami patikrinti dabar, atidarykite „Atliekų grafiko nustatymai“ ir naudokite lauką „Patikrinti grafiką dabar“. Ranka pildykite tik tuose pačiuose nustatymuose išjungę automatinį atnaujinimą."
         icon: calendar_month
         folder: src/content/atlieku-grafikai
         extension: yml
         format: yaml
         identifier_field: metai
-        slug: '{{fields.metai}}'
+        slug: { template: '{{fields.metai}}', editable: false }
         summary: '{{metai}} m.'
         fields:
           - { name: metai, label: Metai, widget: number, value_type: int, min: 2020, max: 2100, unique: true, hint: "Pavyzdžiui, 2027." }
@@ -335,7 +335,9 @@ collection_groups:
         icon: tune
         file: src/data/atliekos.yml
         fields:
-          - { name: automatinis_atnaujinimas, label: Atnaujinti automatiškai iš „Gargždų švaros“, widget: boolean, default: true, hint: "Kol įjungta, grafikas kasnakt pasitikrinamas gargzdusvara.eu puslapyje, o ranka įvesti pakeitimai perrašomi. Išjunkite, jei norite grafiką tvarkyti patys." }
+          # Reikšmės niekas neskaito: svarbu tik tai, kad failas pasikeičia – tada deploy.yml pasitikrina grafiką
+          - { name: patikrinti_dabar, label: Patikrinti grafiką dabar, widget: datetime, format: 'YYYY-MM-DD HH:mm', required: false, hint: "Paspauskite „Now“, tada viršuje „Save“. Per kelias minutes grafikas bus pasiimtas iš gargzdusvara.eu. Įprastai to daryti nereikia – grafikas pasitikrinamas kasnakt." }
+          - { name: automatinis_atnaujinimas, label: Atnaujinti automatiškai iš „Gargždų švaros“, widget: boolean, required: false, default: true, hint: "Kol įjungta, grafikas kasnakt pasitikrinamas gargzdusvara.eu puslapyje, o ranka įvesti pakeitimai perrašomi. Išjunkite, jei norite grafiką tvarkyti patys." }
           - { name: vietove, label: Vietovė „Gargždų švaros“ sąraše, widget: string, hint: "Turi tiksliai sutapti su pavadinimu jų puslapyje, pvz.: Žiaukų k." }
           - { name: pastabos, label: Pastabos, label_singular: Pastaba, widget: list, required: false, hint: Rodomos po lentele ir spausdinamame grafike. }
 
@@ -347,7 +349,7 @@ collection_groups:
         icon: water_drop
         file: src/data/vanduo.yml
         fields:
-          - { name: sezonas_vyksta, label: Laistymo sezonas vyksta, widget: boolean, default: false, hint: "Išjungus, svetainėje rodoma, kad sezonas baigtas, o savaitės lentoje vandens laikas nerodomas." }
+          - { name: sezonas_vyksta, label: Laistymo sezonas vyksta, widget: boolean, required: false, default: false, hint: "Išjungus, svetainėje rodoma, kad sezonas baigtas, o savaitės lentoje vandens laikas nerodomas." }
           - { name: sezono_pastaba, label: Pastaba apie sezoną, widget: string, required: false, hint: "Pavyzdžiui: „Sezonas baigtas rugsėjo 14 d.“" }
           - name: dienos
             label: Tiekimo laikas
@@ -393,7 +395,7 @@ collection_groups:
         fields:
           - { name: aprasas, label: Svetainės aprašymas paieškos sistemoms, widget: text }
           - { name: savaites_tekstas, label: Sakinys šalia antraštės „Ši savaitė bendrijoje“, widget: text, required: false }
-          - { name: facebook_rodyti, label: Rodyti „Facebook“ bloką, widget: boolean, default: true }
+          - { name: facebook_rodyti, label: Rodyti „Facebook“ bloką, widget: boolean, required: false, default: true }
   - name: kiti-puslapiai
     label: Kiti puslapiai
     collections:
@@ -404,10 +406,10 @@ collection_groups:
         icon: article
         folder: src/content/puslapiai
         identifier_field: pavadinimas
-        slug: '{{fields.pavadinimas}}'
+        slug: { template: '{{fields.pavadinimas}}', editable: false }
         summary: '{{pavadinimas}}'
         fields:
           - { name: pavadinimas, label: Pavadinimas, widget: string }
           - { name: aprasas, label: Aprašas paieškos sistemoms, widget: text, required: false }
-          - { name: rodyti_porasteje, label: Rodyti poraštėje, widget: boolean, default: false, hint: "Pažymėjus, nuoroda į puslapį atsiranda svetainės apačioje." }
+          - { name: rodyti_porasteje, label: Rodyti poraštėje, widget: boolean, required: false, default: false, hint: "Pažymėjus, nuoroda į puslapį atsiranda svetainės apačioje." }
           - { <<: *tekstas }
