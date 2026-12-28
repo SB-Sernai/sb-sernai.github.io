@@ -38,7 +38,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 - Nuotraukos laikomos prie kolekcijos (`src/content/<kolekcija>/nuotraukos/`) ir sumažinamos kuriant. PDF – `public/dokumentai/`.
 - Naujienos ir renginio failo vardas – `YYYY-MM-DD-pavadinimas`; jis yra ir puslapio adresas, todėl vėliau nekeičiamas.
 - Laisvo puslapio (`puslapiai`) vardas negali sutapti su esamu skyriumi – toks praleidžiamas.
-- Kabutės lietuviškos: „…“.
+- Kabutės lietuviškos: „…“. Neskaidomus tarpus („14 d.“, brūkšniai) deda `tarpai()` iš `src/lib/tekstas.ts`; straipsnių tekstui – `astro.config.mjs` įskiepis.
 
 ## Datos
 
@@ -57,7 +57,7 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 ## Išvaizda
 
 - `src/styles/sernai.css` – dizaino etalono kopija, jos nekeisti. Papildymai – `papildymai.css`, tais pačiais kintamaisiais.
-- Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px, atliekų lentelė be slinkimo – nuo 360 px.
+- Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px; ir ten antraščių žodžiai nelaužomi, o atliekų lentelė telpa be slinkimo.
 - Liečiami valdikliai – ne mažesni kaip 44 px. Kas neveikia be JavaScript, žymima klase `js-only`.
 - Viešuose puslapiuose – jokių išorinių užklausų. „Facebook“ įkeliamas tik paspaudus.
 - Spausdinimui – atskiri A4 lapai (`Lapas.astro`), ekrane nematomi.
@@ -67,6 +67,9 @@ tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright�
 
 - `public/admin/index.html` įkelia konkrečią „Sveltia CMS“ versiją su kontroline suma. Atnaujinant pakeisti abi vietas: versiją adrese ir `integrity` (`curl -s <adresas> | openssl dgst -sha384 -binary | openssl base64 -A`), tada išbandyti `/admin` ir perskaityti versijų pakeitimus.
 - `skip_ci: false`: išsaugota publikuojama iškart, o mygtukas „Publish Changes“ siunčia `repository_dispatch` (`sveltia-cms-publish`).
+- Failų vietos: nuotraukos – tik įrašo kataloge (`folders: [entry]`), PDF – tik `public/dokumentai` (`folders: [field, global]`). Be šių nuostatų naujienos PDF patektų tarp nuotraukų.
+- Nuotraukos tekste – be antraštės ir nuorodos (`image_fields`): jas CMS rašo HTML žymomis, o tokių nuotraukų „Astro“ neapdoroja.
+- Išbandyti be prisijungimo: `npm run dev` → `/admin/index.html` → „Work with Local Repository“ (Chrome arba Edge); po bandymo pakeitimus atšaukti.
 - `papildymai.js` ranka išsaugotą metų grafiką pažymi `saltinis: rankinis`.
 
 ## Publikavimas
