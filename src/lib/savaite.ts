@@ -5,7 +5,7 @@ import {
   pridetiDienu, savaitesDiena, type Iso,
 } from './datos.ts';
 import { artimiausioSakinys, isvezimai, type IsvezimoDatos, type Rusis } from './atliekos.ts';
-import { html } from './tekstas.ts';
+import { html, tarpai } from './tekstas.ts';
 
 export interface Vanduo {
   sezonas: boolean;
@@ -72,14 +72,14 @@ export function siandienosTekstas(siandien: Iso): string {
 }
 
 export function vanduoSiandien(v: Vanduo, siandien: Iso): string {
-  if (!v.sezonas) return v.pastaba || SEZONAS_BAIGTAS;
+  if (!v.sezonas) return tarpai(v.pastaba || SEZONAS_BAIGTAS);
   return v.dienos[savaitesDiena(siandien)] || 'Šiandien netiekiamas';
 }
 
 /** Tvarkaraščių puslapio būsenos juostelė. */
 export function vandensBusena(v: Vanduo, siandien: Iso): { etikete: string; reiksme: string } {
   const etikete = `Šiandien, ${dienaKada(siandien)}`;
-  if (!v.sezonas) return { etikete, reiksme: v.pastaba || SEZONAS_BAIGTAS };
+  if (!v.sezonas) return { etikete, reiksme: tarpai(v.pastaba || SEZONAS_BAIGTAS) };
   const laikas = v.dienos[savaitesDiena(siandien)];
   return { etikete, reiksme: laikas ? `Vanduo tiekiamas ${laikas}` : 'Vanduo netiekiamas' };
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { arData, dienaKada, ilgaData, metaiMenuo, pirmadienis, pridetiDienu, savaitesDiena, siandienLietuvoje } from '../src/lib/datos.ts';
-import { failoDydis, istrauka, nuotrauku } from '../src/lib/tekstas.ts';
+import { failoDydis, istrauka, nuotrauku, tarpai } from '../src/lib/tekstas.ts';
 import { telefonas } from '../src/lib/telefonas.ts';
 
 test('„šiandien“ skaičiuojama Lietuvos laiku ir vasarą, ir žiemą', () => {
@@ -26,8 +26,8 @@ test('datų veiksmai per mėnesių, metų ir laiko persukimo ribas', () => {
 });
 
 test('lietuviški datų užrašai', () => {
-  assert.equal(ilgaData('2026-09-14'), '2026 m. rugsėjo 14 d.');
-  assert.equal(metaiMenuo('2026-09-01'), '2026 m. rugsėjis');
+  assert.equal(ilgaData('2026-09-14'), '2026\u00a0m. rugsėjo 14\u00a0d.');
+  assert.equal(metaiMenuo('2026-09-01'), '2026\u00a0m. rugsėjis');
   assert.equal(dienaKada('2026-12-31'), 'ketvirtadienį');
 });
 
@@ -47,4 +47,9 @@ test('tekstai', () => {
   assert.match(failoDydis(1_572_864), /^1,5\sMB$/);
   const t = istrauka(`## Antraštė\n\n**Pirmas** [sakinys](https://pvz.lt). ${'žodis '.repeat(80)}`, 60);
   assert.ok(t.length <= 61 && t.endsWith('…') && !/[*\[\]#]/.test(t), t);
+});
+
+test('datos ir brūkšniai neskaidomi per eilutes', () => {
+  assert.equal(tarpai('Rugsėjo 14 d. – pabaiga, 8–10 val.'), 'Rugsėjo 14\u00a0d.\u00a0– pabaiga, 8–10\u00a0val.');
+  assert.equal(tarpai('Yra 3 dienos ir 2 mažos'), 'Yra 3 dienos ir 2 mažos');
 });

@@ -53,5 +53,9 @@ export function trumposPareigos(pareigos: string): string {
   return t.charAt(0).toLocaleUpperCase('lt') + t.slice(1);
 }
 
+/** Neskaidomi tarpai: „14 d.“ ir „8–10 val.“ neišskiriami per dvi eilutes, brūkšnys nepradeda eilutės. */
+export const tarpai = (t: string): string =>
+  t.replace(/(\d) (?=(?:d|m|val|min|mėn|a|p|kv|proc|Eur|eur)\.|€|%)/g, '$1\u00a0').replace(/ (?=[–—] )/g, '\u00a0');
+
 /** Adreso trumpiniai („Klaipėdos r. sav.“) nenukeliami į kitą eilutę atskirai nuo žodžio. */
 export const adresas = (t: string): string => t.replace(/ (?=(?:al|g|k|r|sav|sen|pr)\.)/g, '\u00a0').replace(/\. (?=\d)/g, '.\u00a0');

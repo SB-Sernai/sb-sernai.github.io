@@ -91,17 +91,17 @@ const men = <T,>(sarasas: readonly T[], iso: Iso): T => sarasas[dalys(iso).menuo
 /** „2026 m. rugsėjo 14 d.“ */
 export function ilgaData(iso: Iso): string {
   const { metai, diena } = dalys(iso);
-  return `${metai} m. ${men(MENESIAI_KO, iso)} ${diena} d.`;
+  return `${metai}\u00a0m. ${men(MENESIAI_KO, iso)} ${diena}\u00a0d.`;
 }
 
 /** „rugsėjo 14 d.“ */
 export function menesioDiena(iso: Iso): string {
-  return `${men(MENESIAI_KO, iso)} ${dalys(iso).diena} d.`;
+  return `${men(MENESIAI_KO, iso)} ${dalys(iso).diena}\u00a0d.`;
 }
 
 /** „2026 m. rugsėjis“ */
 export function metaiMenuo(iso: Iso): string {
-  return `${dalys(iso).metai} m. ${men(MENESIAI, iso)}`;
+  return `${dalys(iso).metai}\u00a0m. ${men(MENESIAI, iso)}`;
 }
 
 /** „rugs.“ */

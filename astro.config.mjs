@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
+import { tarpai } from './src/lib/tekstas.ts';
 
 /* Bandomajam kūrimui (tests/) turinys, viešas katalogas ir rezultatas imami iš kitur */
 const bandymas = process.env.SB_BANDYMAS;
@@ -18,6 +19,15 @@ const praleistiDingusiasNuotraukas = {
   },
 };
 
+/** „14 d.“ ir brūkšniai tekste neišskiriami per dvi eilutes. */
+const neskaidomiTarpai = {
+  name: 'neskaidomi-tarpai',
+  text(node, ctx) {
+    const value = tarpai(node.value);
+    if (value !== node.value) ctx.replaceNode(node, { type: 'text', value });
+  },
+};
+
 export default defineConfig({
   site: 'https://sbsernai.lt',
   output: 'static',
@@ -29,7 +39,7 @@ export default defineConfig({
   image: { layout: 'constrained' },
   markdown: {
     processor: satteri({
-      mdastPlugins: [praleistiDingusiasNuotraukas],
+      mdastPlugins: [praleistiDingusiasNuotraukas, neskaidomiTarpai],
       // Angliškos kabutės lietuviškame tekste netinka – tekstas paliekamas toks, koks parašytas
       features: { smartPunctuation: false },
     }),

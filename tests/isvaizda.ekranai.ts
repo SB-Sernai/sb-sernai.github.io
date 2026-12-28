@@ -34,7 +34,21 @@ const patikrinti = (page: Page, telefonas: boolean) => page.evaluate((tikrintiDy
     const pataiko = (dy: number): boolean => e.contains(document.elementFromPoint(v.left + v.width / 2, v.top + v.height / 2 + dy));
     if (r.width < 43.5 || (r.height < 43.5 && !(pataiko(-21) && pataiko(21)))) mazi.push(`${vardas(e)} ${Math.round(r.width)}×${Math.round(r.height)}`);
   }
-  return { slinkimas: document.documentElement.scrollWidth - plotis, islenda: islenda.slice(0, 5), mazi: mazi.slice(0, 8) };
+  // Žodis antraštėje neperlaužtas per dvi eilutes (jei jame nėra brūkšnelio)
+  const lauzyti: string[] = [];
+  for (const h of document.querySelectorAll('h1, h2, h3')) {
+    if (!matomas(h)) continue;
+    const tekstai = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
+    while (tekstai.nextNode()) {
+      for (const z of (tekstai.currentNode.nodeValue ?? '').matchAll(/[^\s–—-]+/g)) {
+        const sritis = document.createRange();
+        sritis.setStart(tekstai.currentNode, z.index);
+        sritis.setEnd(tekstai.currentNode, z.index + z[0].length);
+        if (new Set([...sritis.getClientRects()].map((x) => Math.round(x.top))).size > 1) lauzyti.push(z[0]);
+      }
+    }
+  }
+  return { lauzyti, slinkimas: document.documentElement.scrollWidth - plotis, islenda: islenda.slice(0, 5), mazi: mazi.slice(0, 8) };
 }, telefonas);
 
 for (const [width, height] of EKRANAI) {
@@ -51,9 +65,9 @@ for (const [width, height] of EKRANAI) {
         await page.goto(p);
         await page.evaluate(() => document.fonts.ready);
         const r = await patikrinti(page, telefonas);
-        expect.soft(r, p).toEqual({ slinkimas: 0, islenda: [], mazi: [] });
-        // Atliekų lentelė telpa be slinkimo nuo 360 px
-        if (p === '/tvarkarasciai/' && width >= 360) {
+        expect.soft(r, p).toEqual({ lauzyti: [], slinkimas: 0, islenda: [], mazi: [] });
+        // Atliekų lentelė telpa be slinkimo visuose pločiuose
+        if (p === '/tvarkarasciai/') {
           expect.soft(await page.locator('.table-wrap').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).length), 'netelpančių lentelių').toBe(0);
         }
       }

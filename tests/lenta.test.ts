@@ -16,6 +16,9 @@ const lenta = (sezonas: boolean, papildomai: Partial<LentosDuomenys> = {}): Lent
   rusys: RUSYS, datos: visos, vanduo: { sezonas, pastaba: 'Sezonas baigtas rugsėjo 14 d.', dienos: DIENOS }, renginiai: [TALKA], ...papildomai,
 });
 
+/** Neskaidomi tarpai lyginant prilyginami paprastiems. */
+const be = (t: string): string => t.replaceAll('\u00a0', ' ');
+
 test('2026-07-27 – vasaros pirmadienis', () => {
   const d = lenta(true);
   const { dienos, rami } = savaite(d, '2026-07-27');
@@ -23,8 +26,8 @@ test('2026-07-27 – vasaros pirmadienis', () => {
   assert.deepEqual(dienos.map((x) => x.numeris), [27, 28, 29, 30, 31, 1, 2]);
   assert.deepEqual(dienos.map((x) => x.menuo), ['liepos', null, null, null, null, 'rugpjūčio', null]);
   assert.deepEqual(dienos.map((x) => x.vanduo), DIENOS);
-  assert.equal(siandienosTekstas('2026-07-27'), 'Pirmadienis, liepos 27 d.');
-  assert.equal(vanduoSiandien(d.vanduo, '2026-07-27'), 'Šiandien netiekiamas');
+  assert.equal(be(siandienosTekstas('2026-07-27')), 'Pirmadienis, liepos 27 d.');
+  assert.equal(be(vanduoSiandien(d.vanduo, '2026-07-27')), 'Šiandien netiekiamas');
   assert.equal(vandensBusena(d.vanduo, '2026-07-28').reiksme, 'Vanduo tiekiamas 10–12 val.');
   const kada = artimiausias(d.datos, d.rusys, '2026-07-27');
   assert.ok(kada && dienos.some((x) => x.data === kada.data && x.atliekos.length));
@@ -39,7 +42,7 @@ test('2026-09-30 – keičiasi mėnuo, sekmadienį renginys', () => {
   assert.deepEqual(dienos.map((x) => x.praejusi), [true, true, false, false, false, false, false]);
   assert.deepEqual(dienos[6]?.renginiai, [TALKA]);
   assert.ok(dienos.every((x) => x.vanduo === null), 'ne sezono metu vandens laikas nerodomas');
-  assert.equal(vanduoSiandien(lenta(false).vanduo, '2026-09-30'), 'Sezonas baigtas rugsėjo 14 d.');
+  assert.equal(be(vanduoSiandien(lenta(false).vanduo, '2026-09-30')), 'Sezonas baigtas rugsėjo 14 d.');
 });
 
 test('2026-12-28 – metų sandūra', () => {
@@ -47,9 +50,9 @@ test('2026-12-28 – metų sandūra', () => {
   const { dienos } = savaite(d, '2026-12-28');
   assert.equal(dienos[6]?.data, '2027-01-03');
   assert.deepEqual(dienos[3]?.atliekos.map((r) => r.id), ['komunalines', 'plastikas_popierius']);
-  assert.equal(isvezimoSakinys(d, '2026-12-28'), 'Ketvirtadienį, gruodžio 31 d. – komunalinės atliekos, plastikas ir popierius');
-  assert.equal(isvezimoSakinys(d, '2026-12-30'), 'Rytoj, gruodžio 31 d. – komunalinės atliekos, plastikas ir popierius');
-  assert.equal(isvezimoSakinys(d, '2026-12-31'), 'Šiandien, gruodžio 31 d. – komunalinės atliekos, plastikas ir popierius');
+  assert.equal(be(isvezimoSakinys(d, '2026-12-28')), 'Ketvirtadienį, gruodžio 31 d. – komunalinės atliekos, plastikas ir popierius');
+  assert.equal(be(isvezimoSakinys(d, '2026-12-30')), 'Rytoj, gruodžio 31 d. – komunalinės atliekos, plastikas ir popierius');
+  assert.equal(be(isvezimoSakinys(d, '2026-12-31')), 'Šiandien, gruodžio 31 d. – komunalinės atliekos, plastikas ir popierius');
 });
 
 test('2027-01-04 – pirmoji naujų metų savaitė: vežamas tik stiklas', () => {
@@ -57,7 +60,7 @@ test('2027-01-04 – pirmoji naujų metų savaitė: vežamas tik stiklas', () =>
   const { dienos, rami } = savaite(d, '2027-01-04');
   assert.equal(rami, false);
   assert.deepEqual(dienos.flatMap((x) => x.atliekos.map((r) => `${x.data} ${r.id}`)), ['2027-01-07 stiklas']);
-  assert.equal(isvezimoSakinys(d, '2027-01-04'), 'Ketvirtadienį, sausio 7 d. – stiklas');
+  assert.equal(be(isvezimoSakinys(d, '2027-01-04')), 'Ketvirtadienį, sausio 7 d. – stiklas');
 });
 
 test('2027-01-18 – rami savaitė, artimiausias išvežimas randamas vėliau', () => {
@@ -65,14 +68,14 @@ test('2027-01-18 – rami savaitė, artimiausias išvežimas randamas vėliau', 
   const { dienos, rami } = savaite(d, '2027-01-18');
   assert.equal(rami, true);
   assert.equal(savaitesHtml(dienos).match(/Nieko nenumatyta/g)?.length, 7);
-  assert.equal(isvezimoSakinys(d, '2027-01-18'), 'Ketvirtadienį, sausio 28 d. – komunalinės atliekos, plastikas ir popierius');
+  assert.equal(be(isvezimoSakinys(d, '2027-01-18')), 'Ketvirtadienį, sausio 28 d. – komunalinės atliekos, plastikas ir popierius');
 });
 
 test('kitų metų grafiko nėra', () => {
   const d = lenta(false, { datos: tikMetu(2026) });
-  assert.match(isvezimoSakinys(d, '2026-12-28'), /^Ketvirtadienį, gruodžio 31 d\./);
-  assert.equal(isvezimoSakinys(d, '2027-01-01'), 'Vėlesnis grafikas dar nepaskelbtas');
-  assert.equal(isvezimoSakinys({ ...d, datos: {} }, '2027-01-01'), 'Vėlesnis grafikas dar nepaskelbtas');
+  assert.match(be(isvezimoSakinys(d, '2026-12-28')), /^Ketvirtadienį, gruodžio 31 d\./);
+  assert.equal(be(isvezimoSakinys(d, '2027-01-01')), 'Vėlesnis grafikas dar nepaskelbtas');
+  assert.equal(be(isvezimoSakinys({ ...d, datos: {} }, '2027-01-01')), 'Vėlesnis grafikas dar nepaskelbtas');
 });
 
 test('lentelės stulpeliai: vienodos rūšys sujungiamos, tuščios – ne', () => {

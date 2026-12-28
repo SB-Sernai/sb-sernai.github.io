@@ -8,7 +8,7 @@ import { metuDatos, sujungti, type IsvezimoDatos } from './atliekos.ts';
 import { pridetiDienu, type Iso } from './datos.ts';
 import { atliekuRusys, vanduo } from './duomenys.ts';
 import type { LentosDuomenys, LentosRenginys } from './savaite.ts';
-import { istrauka } from './tekstas.ts';
+import { istrauka, tarpai } from './tekstas.ts';
 
 export type Naujiena = CollectionEntry<'naujienos'> & { data: { pavadinimas: string; data: Iso } };
 export type Renginys = CollectionEntry<'renginiai'> & { data: { pavadinimas: string; data: Iso } };
@@ -37,7 +37,7 @@ export async function naujienos(): Promise<Naujiena[]> {
 }
 
 export const naujienosAdresas = (n: { id: string }): string => `/naujienos/${n.id}/`;
-export const naujienosSantrauka = (n: Naujiena, riba = 220): string => n.data.santrauka ?? istrauka(n.body ?? '', riba);
+export const naujienosSantrauka = (n: Naujiena, riba = 220): string => tarpai(n.data.santrauka ?? istrauka(n.body ?? '', riba));
 
 /** Svarbūs pranešimai, kurie dar galioja; naujausias pirmas. */
 export async function svarbios(): Promise<{ naujiena: Naujiena; iki: Iso }[]> {

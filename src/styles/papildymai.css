@@ -117,6 +117,9 @@ html:has(.lightbox[open]) { overflow: hidden; }
   .day__flag, .day__month { margin-left: auto; }
 }
 
+/* „Facebook“ rėmelis šalia ilgo sąrašo neištempiamas per visą jo aukštį */
+.fb { align-self: start; }
+
 /* Dokumentų paieška */
 .doc-search + .empty { margin-top: var(--s-5); }
 
@@ -134,6 +137,15 @@ html:has(.lightbox[open]) { overflow: hidden; }
   .pager__prev { grid-column: 1; }
   .pager__next { grid-column: 2; }
 }
+
+/* Mažiausi telefonai (320–360 px): ilgiausia antraštė „Tvarkaraščiai“ ir atliekų lentelė telpa nelaužomos */
+@media (max-width: 22.5rem) {
+  :root { --t-3xl: 1.85rem; }
+  .th-kind { flex-wrap: wrap; row-gap: 0; }
+}
+
+/* Mygtukas, nukeltas po antrašte, neprilimpa prie jos */
+.section__head:has(> .btn) { row-gap: var(--s-4); }
 
 @media (max-width: 62rem) {
   .site-nav__link[aria-current="true"] { border-bottom-color: var(--linija); box-shadow: inset 6px 0 0 var(--medetka); padding-left: var(--s-4); }

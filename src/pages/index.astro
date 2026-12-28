@@ -9,7 +9,7 @@ import { kontaktai, svetaine } from '../lib/duomenys.ts';
 import { albumai, lentosDuomenys, naujienos, renginiai } from '../lib/irasai.ts';
 import { isvezimoSakinys, savaite, savaitesHtml, siandienosTekstas, vanduoSiandien } from '../lib/savaite.ts';
 import { didzioji } from '../lib/datos.ts';
-import { trumposPareigos } from '../lib/tekstas.ts';
+import { tarpai, trumposPareigos } from '../lib/tekstas.ts';
 import { telefonas } from '../lib/telefonas.ts';
 
 const { savaites_tekstas, facebook_rodyti } = svetaine();
@@ -32,7 +32,7 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
       <div class="week__head">
         <p class="week__today" data-siandien>{siandienosTekstas(SIANDIEN)}</p>
         <h1 class="week__title" id="savaite">Ši savaitė bendrijoje</h1>
-        {savaites_tekstas && <p class="week__lead">{savaites_tekstas}</p>}
+        {savaites_tekstas && <p class="week__lead">{tarpai(savaites_tekstas)}</p>}
       </div>
 
       <dl class="week__facts">

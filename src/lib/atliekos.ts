@@ -96,7 +96,7 @@ export function artimiausioSakinys(
     : kitas.data === pridetiDienu(siandien, 1) ? 'Rytoj'
     : didzioji(dienaKada(kitas.data));
   const kas = kitas.rusys.map((r) => r.zymoje.toLocaleLowerCase('lt')).join(', ');
-  return `${kada}, ${menesioDiena(kitas.data)} – ${kas}`;
+  return `${kada}, ${menesioDiena(kitas.data)}\u00a0– ${kas}`;
 }
 
 export interface Stulpelis {
