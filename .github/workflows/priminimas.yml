@@ -1,0 +1,51 @@
+name: Priminimas apie atliekų išvežimą
+
+# Dieną prieš atliekų išvežimą bendrijos paštu ateina priminimas. Atskiros pašto paslaugos nėra: darbas parašo
+# komentarą priminimų įraše („Issues“), o „GitHub“ apie jį praneša laišku paminėtam savininkui.
+# Svetainė čia nekuriama, į gargzdusvara.eu nesikreipiama. Taisyklės – CLAUDE.md, skyrius „Priminimas el. paštu“
+on:
+  schedule:
+    - cron: '50 16 * * *' # kasdien 16:50; ne lygiai valandą, nes tada „GitHub“ vėluoja labiausiai
+      timezone: Europe/Vilnius
+  workflow_dispatch:
+    inputs:
+      bandymas:
+        description: 'Bandymas (ne – kaip pagal planą; „bandymo laiškas“ tikrai ateis bendrijos paštu)'
+        type: choice
+        options:
+          - ne
+          - tik parodyti
+          - bandymo laiškas
+        default: ne
+
+# Du darbai vienu metu galėtų parašyti du vienodus priminimus
+concurrency:
+  group: priminimas
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  priminimas:
+    name: Priminimas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Priklausomybės
+        run: npm ci --omit=dev --no-audit --no-fund
+
+      - name: Priminimas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BANDYMAS: ${{ inputs.bandymas }}
+        run: node scripts/priminimas.mjs --siusti

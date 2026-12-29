@@ -1,11 +1,11 @@
 /* src/data/*.yml skaitymas. Neužpildyti ar netinkami laukai pakeičiami tuščiais. */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { z } from 'astro/zod';
 import { SEZONAS, TURINYS, ispeti } from './aplinka.ts';
 import { DIENU_RAKTAI, arData, type Iso } from './datos.ts';
-import type { Rusis } from './atliekos.ts';
+import { metuGrafikai, type Rusis } from './atliekos.ts';
 import type { Vanduo } from './savaite.ts';
 
 const tekstas = z.unknown().optional().transform((v): string =>
@@ -14,23 +14,49 @@ const tekstai = z.unknown().optional().transform((v): string[] =>
   (Array.isArray(v) ? v : []).filter((x) => x !== null && typeof x !== 'object').map((x) => String(x).trim()).filter(Boolean));
 const taip = (numatyta: boolean) => z.unknown().optional().transform((v): boolean => (typeof v === 'boolean' ? v : numatyta));
 
-function skaityti<T extends z.ZodType>(vardas: string, schema: T): z.output<T> {
-  let duomenys: unknown = {};
+/** YAML failo turinys; neperskaičius – klaida. */
+function yaml(kelias: string): object {
   try {
-    duomenys = YAML.parse(readFileSync(path.join(TURINYS, 'data', vardas), 'utf8')) ?? {};
+    const duomenys: unknown = YAML.parse(readFileSync(path.join(TURINYS, kelias), 'utf8'));
+    return typeof duomenys === 'object' && duomenys ? duomenys : {};
   } catch (e) {
-    ispeti(`data/${vardas} nepavyko perskaityti: ${(e as Error).message}`);
+    throw new Error(`${kelias} nepavyko perskaityti: ${(e as Error).message}`);
   }
-  return schema.parse(typeof duomenys === 'object' ? duomenys : {});
 }
 
-export const atliekuRusys = (): Rusis[] => skaityti('atlieku-rusys.yml', z.object({
-  rusys: z.array(z.object({ id: z.string(), pavadinimas: z.string(), trumpas: z.string(), zymoje: z.string() })),
-})).rusys;
+function skaityti<T extends z.ZodType>(vardas: string, schema: T): z.output<T> {
+  let duomenys = {};
+  try {
+    duomenys = yaml(`data/${vardas}`);
+  } catch (e) {
+    ispeti((e as Error).message);
+  }
+  return schema.parse(duomenys);
+}
 
-export const atliekuNustatymai = () => skaityti('atliekos.yml', z.object({
-  automatinis_atnaujinimas: taip(true), vietove: tekstas, priminimas: tekstas, pastabos: tekstai,
-}));
+const RUSYS = z.object({
+  rusys: z.array(z.object({ id: z.string(), pavadinimas: z.string(), trumpas: z.string(), zymoje: z.string() })),
+});
+const ATLIEKOS = z.object({
+  automatinis_atnaujinimas: taip(true), vietove: tekstas, priminimas: tekstas, priminimas_el_pastu: taip(true), pastabos: tekstai,
+});
+/** Metų grafiko laukai, iš kurių sudaromos datos: kolekcijos schemai ir priminimui el. paštu. */
+export const GRAFIKO_LAUKAI = {
+  metai: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
+  menesiai: z.record(z.string(), z.record(z.string(), z.unknown()).nullish()).catch({}),
+};
+
+export const atliekuRusys = (): Rusis[] => skaityti('atlieku-rusys.yml', RUSYS).rusys;
+export const atliekuNustatymai = () => skaityti('atliekos.yml', ATLIEKOS);
+
+/** Priminimui el. paštu (scripts/priminimas.mjs) – be „Astro“ kolekcijų. Kitaip nei kuriant svetainę, neperskaitytas
+    failas čia yra klaida: raudonas darbas matomas, o tyliai neišsiųsto priminimo niekas nepastebėtų. */
+export function priminimoDuomenys() {
+  const { rusys } = RUSYS.parse(yaml('data/atlieku-rusys.yml'));
+  const failai = readdirSync(path.join(TURINYS, 'content/atlieku-grafikai')).filter((f) => f.endsWith('.yml'))
+    .map((f) => ({ id: f.slice(0, -4), ...z.object(GRAFIKO_LAUKAI).parse(yaml(`content/atlieku-grafikai/${f}`)) }));
+  return { nustatymai: ATLIEKOS.parse(yaml('data/atliekos.yml')), rusys, grafikai: metuGrafikai(failai, rusys, ispeti) };
+}
 
 /** Kada grafikas paskutinį kartą sutikrintas su šaltiniu. Failą po pirmos sėkmingos patikros sukuria importas;
     /admin jo nežino, todėl išsaugant nustatymus data nedingsta. */

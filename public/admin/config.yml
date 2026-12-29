@@ -352,7 +352,8 @@ collection_groups:
           - { name: patikrinti_dabar, label: Patikrinti grafiką dabar, widget: datetime, format: 'YYYY-MM-DD HH:mm', required: false, hint: "Paspauskite „Now“, tada viršuje „Save“. Per kelias minutes grafikas bus pasiimtas iš gargzdusvara.eu. Įprastai to daryti nereikia – grafikas pasitikrinamas kartą per savaitę, pirmadienio naktį. Kol „Atnaujinti automatiškai“ išjungta, šis laukas nieko nedaro." }
           - { name: automatinis_atnaujinimas, label: Atnaujinti automatiškai iš „Gargždų švaros“, widget: boolean, required: false, default: true, hint: "Kol įjungta, grafikas kartą per savaitę, pirmadienio naktį, pasitikrinamas gargzdusvara.eu puslapyje, o ranka įvesti pakeitimai perrašomi. Išjunkite, jei norite grafiką tvarkyti patys." }
           - { name: vietove, label: Vietovė „Gargždų švaros“ sąraše, widget: string, hint: "Turi tiksliai sutapti su pavadinimu jų puslapyje, pvz.: Žiaukų k." }
-          - { name: priminimas, label: Priminimas išvežimo išvakarėse, widget: string, required: false, hint: "Rodomas dieną prieš išvežimą pradžios puslapyje ir Tvarkaraščiuose. Palikus tuščią – nerodomas." }
+          - { name: priminimas, label: Priminimas išvežimo išvakarėse, widget: string, required: false, hint: "Rodomas dieną prieš išvežimą pradžios puslapyje ir Tvarkaraščiuose, įrašomas ir į priminimo laišką. Palikus tuščią – nerodomas." }
+          - { name: priminimas_el_pastu, label: Siųsti priminimą el. paštu, widget: boolean, required: false, default: true, hint: "Dieną prieš išvežimą, apie 17 val., bendrijos paštu ateina priminimas, kokios atliekos bus vežamos. Laišką siunčia „GitHub“." }
           - { name: pastabos, label: Pastabos, label_singular: Pastaba, widget: list, required: false, hint: Rodomos po lentele ir spausdinamame grafike. }
 
   - name: bendrija

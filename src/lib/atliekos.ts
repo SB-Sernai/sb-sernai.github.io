@@ -60,6 +60,20 @@ export function metuDatos(
   return datos;
 }
 
+/** Metų failai → kiekvienų metų datos. Failas be metų ir antras tų pačių metų failas praleidžiami. */
+export function metuGrafikai<T extends { id: string; metai?: number | undefined; menesiai: MetuMenesiai }>(
+  failai: readonly T[], rusys: readonly Pick<Rusis, 'id'>[], ispeti: (zinute: string) => void = () => {},
+): (T & { metai: number; datos: IsvezimoDatos })[] {
+  const pagalMetus = new Map<number, T & { metai: number; datos: IsvezimoDatos }>();
+  for (const f of [...failai].sort((a, b) => a.id.localeCompare(b.id))) {
+    const { id, metai, menesiai } = f;
+    if (!metai) ispeti(`atlieku-grafikai/${id}: nenurodyti metai – grafikas nerodomas`);
+    else if (pagalMetus.has(metai)) ispeti(`atlieku-grafikai/${id}: ${metai} m. grafikas įvestas du kartus – naudojamas pirmasis`);
+    else pagalMetus.set(metai, { ...f, metai, datos: metuDatos(metai, menesiai, rusys, ispeti) });
+  }
+  return [...pagalMetus.values()].sort((a, b) => a.metai - b.metai);
+}
+
 /** Sujungia kelių metų datas į vieną rikiuotą sąrašą. */
 export function sujungti(dalys: readonly IsvezimoDatos[]): IsvezimoDatos {
   const visos: IsvezimoDatos = {};

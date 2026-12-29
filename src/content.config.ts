@@ -9,6 +9,7 @@ import { glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { arData } from './lib/datos.ts';
 import { TURINYS, ispeti } from './lib/aplinka.ts';
+import { GRAFIKO_LAUKAI } from './lib/duomenys.ts';
 
 const katalogas = (vardas: string): string => path.join(TURINYS, 'content', vardas);
 
@@ -103,8 +104,7 @@ const albumai = defineCollection({
 const atliekuGrafikai = defineCollection({
   loader: failai('atlieku-grafikai', '*.yml'),
   schema: z.object({
-    metai: z.coerce.number().int().min(2000).max(2100).optional().catch(undefined),
-    menesiai: z.record(z.string(), z.record(z.string(), z.unknown()).nullish()).catch({}),
+    ...GRAFIKO_LAUKAI,
     atnaujinta: data,
     saltinis: z.enum(['automatinis', 'rankinis']).catch('rankinis'),
   }),

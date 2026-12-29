@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
+import { SVETAINE } from './src/lib/adresas.ts';
 import { iterpiamasSkriptas } from './src/lib/iterpiamas-skriptas.ts';
 import { STRAIPSNIO } from './src/lib/nuotraukos.ts';
 import { pasalintiNenaudojamus, pranesimas } from './src/lib/publikuojami-dokumentai.ts';
@@ -65,7 +66,7 @@ const svetainesTalpa = () => ({
 });
 
 export default defineConfig({
-  site: 'https://sbsernai.lt',
+  site: SVETAINE,
   output: 'static',
   trailingSlash: 'always',
   build: { format: 'directory' },

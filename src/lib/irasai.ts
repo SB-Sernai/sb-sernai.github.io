@@ -4,7 +4,7 @@ import path from 'node:path';
 import type { ImageMetadata } from 'astro';
 import { getCollection, type CollectionEntry, type CollectionKey } from 'astro:content';
 import { SIANDIEN, TURINYS, VIESAS, ispeti } from './aplinka.ts';
-import { metuDatos, sujungti, type IsvezimoDatos } from './atliekos.ts';
+import { metuGrafikai, sujungti, type IsvezimoDatos } from './atliekos.ts';
 import { pridetiDienu, type Iso } from './datos.ts';
 import { atliekuNustatymai, atliekuRusys, vanduo } from './duomenys.ts';
 import { atkoduoti } from './publikuojami-dokumentai.ts';
@@ -125,18 +125,9 @@ export async function albumai(): Promise<Albumas[]> {
 export interface MetuGrafikas { metai: number; datos: IsvezimoDatos; atnaujinta: Iso | undefined; automatinis: boolean }
 
 export async function atliekuGrafikai(): Promise<MetuGrafikas[]> {
-  const rusys = atliekuRusys();
-  const pagalMetus = new Map<number, MetuGrafikas>();
-  for (const g of (await kolekcija('atlieku-grafikai')).sort((a, b) => a.id.localeCompare(b.id))) {
-    const { metai, menesiai, atnaujinta, saltinis } = g.data;
-    if (!metai) {
-      ispeti(`atlieku-grafikai/${g.id}: nenurodyti metai – grafikas nerodomas`);
-      continue;
-    }
-    if (pagalMetus.has(metai)) ispeti(`atlieku-grafikai/${g.id}: ${metai} m. grafikas įvestas du kartus – naudojamas pirmasis`);
-    else pagalMetus.set(metai, { metai, datos: metuDatos(metai, menesiai, rusys, ispeti), atnaujinta, automatinis: saltinis === 'automatinis' });
-  }
-  return [...pagalMetus.values()].sort((a, b) => a.metai - b.metai);
+  const failai = (await kolekcija('atlieku-grafikai')).map(({ id, data }) => ({ id, ...data }));
+  return metuGrafikai(failai, atliekuRusys(), ispeti)
+    .map(({ metai, datos, atnaujinta, saltinis }) => ({ metai, datos, atnaujinta, automatinis: saltinis === 'automatinis' }));
 }
 
 /** Duomenys savaitės lentai, kurią piešia naršyklė: nuo savaitės prieš kūrimą iki grafiko pabaigos. */
