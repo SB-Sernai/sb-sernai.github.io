@@ -3,3 +3,5 @@
 *.pdf binary
 *.webp binary
 *.jpg binary
+# „Sveltia CMS“ failai tikrinami pagal kontrolinę sumą – eilučių pabaigų juose nekeisti
+public/admin/sveltia-cms-*/** -text linguist-vendored
