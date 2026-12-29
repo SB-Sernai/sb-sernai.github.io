@@ -78,6 +78,11 @@ for (const [width, height] of EKRANAI) {
       await expect(page.locator('[data-isvada]')).toContainText('Svetainė neatnaujinama');
       await page.locator('summary').click();
       expect.soft(await patikrinti(page, telefonas), '/admin/bukle/').toEqual({ lauzyti: [], slinkimas: 0, islenda: [], mazi: [] });
+      // O ilgiausi planinių darbų sakiniai – kai darbai išjungti
+      await apsimesti(page, busena(0.13), 'isjungti');
+      await page.reload();
+      await expect(page.locator('[data-isvada]')).toContainText('neveikia priminimai');
+      expect.soft(await patikrinti(page, telefonas), '/admin/bukle/, darbai išjungti').toEqual({ lauzyti: [], slinkimas: 0, islenda: [], mazi: [] });
       expect(kitos).toEqual([]);
       expect(klaidos).toEqual([]);
     });

@@ -20,6 +20,7 @@ test.describe('būklės puslapis', () => {
     await expect(eilute(page, 'publikavimas')).toHaveText('Paskutinis išsaugojimas publikuotas. Lankytojai mato 2026 m. liepos 27 d. 09:12 versiją.');
     await expect(eilute(page, 'grafikas')).toHaveText('Tikrinamas automatiškai pirmadieniais, paskutinį kartą – 2026 m. liepos 27 d.');
     await expect(eilute(page, 'savaitinis')).toHaveText('Veikia.');
+    await expect(eilute(page, 'priminimai')).toHaveText('Siunčiami dieną prieš išvežimą, apie 17 val.');
     await expect(eilute(page, 'domenas')).toHaveText('sbsernai.lt apmokėtas iki 2029 m. gruodžio 29 d.');
     await expect(page.locator('.bukle__techninis')).not.toHaveAttribute('open');
     await page.locator('summary').click();
@@ -58,11 +59,34 @@ test.describe('būklės puslapis', () => {
     await expect(eilute(page, 'publikavimas').getByRole('link')).toHaveAttribute('href', /actions\/runs\/7$/);
   });
 
+  test('priminimai el. paštu: išjungti nustatymuose – ne trūkumas', async ({ page }) => {
+    await apsimesti(page, busena(0.13, { priminimai: false }), 'priminimas');
+    await page.goto('/admin/bukle/');
+    await expect(page.locator('[data-isvada]')).toHaveText('Viskas gerai.');
+    await expect(eilute(page, 'priminimai')).toHaveText('Išjungti nustatymuose, laiškai nesiunčiami. Įjungti: Turinio valdymas → „Atliekų grafiko nustatymai“ → „Siųsti priminimą el. paštu“.');
+    await expect(page.locator('[data-eilute="priminimai"]')).toHaveText(/^–Priminimai el\. paštu – išjungta/);
+  });
+
+  for (const [github, isvada, tekstas, adresas] of [
+    ['isjungti', 'Reikia dėmesio: išjungtas savaitinis darbas, neveikia priminimai el. paštu.', 'Nesiunčiami: „GitHub“ išjungė jų darbą. Išsaugokite bet ką per /admin, ir įsijungs, arba įjunkite patys: Priminimas apie atliekų išvežimą.', /actions\/workflows\/priminimas\.yml$/],
+    ['isjungti ranka', 'Reikia dėmesio: išjungtas savaitinis darbas, neveikia priminimai el. paštu.', 'Nesiunčiami: darbas išjungtas ranka. Įjungti galima „GitHub“: Priminimas apie atliekų išvežimą.', /actions\/workflows\/priminimas\.yml$/],
+    ['priminimas', 'Reikia dėmesio: neveikia priminimai el. paštu.', 'Paskutinis paleidimas nepavyko – priminimas galėjo būti neišsiųstas. Darbas „GitHub“', /actions\/runs\/8$/],
+  ] as const) {
+    test(`priminimai el. paštu: ${github}`, async ({ page }) => {
+      await apsimesti(page, busena(0.13), github);
+      await page.goto('/admin/bukle/');
+      await expect(page.locator('[data-isvada]')).toHaveText(isvada);
+      await expect(eilute(page, 'priminimai')).toHaveText(tekstas);
+      await expect(eilute(page, 'priminimai').getByRole('link')).toHaveAttribute('href', adresas);
+    });
+  }
+
   test('„GitHub“ nepasiekiama – talpa vis tiek rodoma', async ({ page }) => {
     await apsimesti(page, busena(0.13), 'neveikia');
     await page.goto('/admin/bukle/');
     await expect(eilute(page, 'publikavimas')).toHaveText(/^Nepavyko patikrinti, bandykite vėliau\. Lankytojai mato/);
     await expect(eilute(page, 'savaitinis')).toHaveText('Nepavyko patikrinti, bandykite vėliau.');
+    await expect(eilute(page, 'priminimai')).toHaveText('Nepavyko patikrinti, bandykite vėliau.');
     await expect(eilute(page, 'domenas')).toContainText('apmokėtas iki');
     await expect(page.locator('[data-uzimta]')).toBeVisible();
     await expect(page.locator('[data-isvada]')).toContainText('nepavyko patikrinti');
@@ -83,6 +107,7 @@ test.describe('būklės puslapis', () => {
     await expect(page.locator('[data-talpos-duomenys]')).toBeHidden();
     await expect(eilute(page, 'publikavimas')).toHaveText('Paskutinis išsaugojimas publikuotas.');
     await expect(eilute(page, 'domenas')).toHaveText('Nepavyko patikrinti, bandykite vėliau.');
+    await expect(eilute(page, 'priminimai'), 'nežinoma, ar įjungti nustatymuose').toHaveText('Nepavyko patikrinti, bandykite vėliau.');
   });
 
   test.describe('be „JavaScript“', () => {

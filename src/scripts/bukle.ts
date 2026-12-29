@@ -4,18 +4,21 @@ import {
   type Busena, type Lygis, type TalposBusena,
 } from '../lib/bukle.ts';
 import { ilgaData, siandienLietuvoje, LAIKO_JUOSTA } from '../lib/datos.ts';
-import { REPOZITORIJA, imtiIsGithub, publikavimas, saugyklosDydis, savaitinisDarbas } from '../lib/github.ts';
+import {
+  REPOZITORIJA, imtiIsGithub, imtiKarta, priminimuDarbas, publikavimas, saugyklosDydis, savaitinisDarbas, type PlaninisDarbas,
+} from '../lib/github.ts';
 import { kiekis, nuotrauku } from '../lib/tekstas.ts';
 
 const NEPAVYKO = 'Nepavyko patikrinti, bandykite vėliau.';
-const ZENKLAI: Record<Lygis | 'nezinoma', [string, string]> = {
-  gerai: ['✓', 'gerai'], demesio: ['!', 'reikia dėmesio'], klaida: ['✕', 'klaida'], nezinoma: ['?', 'nežinoma'],
+type Zenklas = Lygis | 'nezinoma' | 'isjungta';
+const ZENKLAI: Record<Zenklas, [string, string]> = {
+  gerai: ['✓', 'gerai'], demesio: ['!', 'reikia dėmesio'], klaida: ['✕', 'klaida'], nezinoma: ['?', 'nežinoma'], isjungta: ['–', 'išjungta'],
 };
 const rasti = <E extends HTMLElement = HTMLElement>(zyme: string): E => document.querySelector<E>(zyme) as E;
 const rasyti = (zyme: string, tekstas: string): void => { rasti(zyme).textContent = tekstas; };
 const nuoroda = (href: string, tekstas: string): HTMLAnchorElement => Object.assign(document.createElement('a'), { href, textContent: tekstas });
 
-function eilute(id: string, lygis: Lygis | 'nezinoma', ...sakinys: (string | Node)[]): void {
+function eilute(id: string, lygis: Zenklas, ...sakinys: (string | Node)[]): void {
   const e = rasti(`[data-eilute="${id}"]`);
   e.dataset['lygis'] = lygis;
   (e.querySelector('.bukle__zenklas') as HTMLElement).textContent = ZENKLAI[lygis][0];
@@ -50,6 +53,24 @@ function talpa(b: Busena, busena: TalposBusena): void {
   rasti('[data-talpos-duomenys]').hidden = false;
 }
 
+const darboNuoroda = (failas: string, vardas: string): HTMLAnchorElement => nuoroda(`${REPOZITORIJA}/actions/workflows/${failas}`, vardas);
+
+/** Grąžina, ar priminimai turėtų būti siunčiami, bet nesiunčiami. `ijungti` nežinoma, kai neįsikėlė busena.json. */
+function priminimai(ijungti: boolean | undefined, d: PlaninisDarbas | undefined): boolean {
+  const darbas = darboNuoroda('priminimas.yml', 'Priminimas apie atliekų išvežimą');
+  if (ijungti === false) {
+    eilute('priminimai', 'isjungta', 'Išjungti nustatymuose, laiškai nesiunčiami. Įjungti: ', nuoroda('/admin/', 'Turinio valdymas'), ' → „Atliekų grafiko nustatymai“ → „Siųsti priminimą el. paštu“.');
+    return false;
+  }
+  if (d && !d.veikia) {
+    eilute('priminimai', 'demesio', d.ranka ? 'Nesiunčiami: darbas išjungtas ranka. Įjungti galima „GitHub“: '
+      : 'Nesiunčiami: „GitHub“ išjungė jų darbą. Išsaugokite bet ką per /admin, ir įsijungs, arba įjunkite patys: ', darbas, '.');
+  } else if (d?.nepavyko) eilute('priminimai', 'demesio', 'Paskutinis paleidimas nepavyko – priminimas galėjo būti neišsiųstas. ', nuoroda(d.nepavyko, 'Darbas „GitHub“'));
+  else if (d && ijungti) eilute('priminimai', 'gerai', 'Siunčiami dieną prieš išvežimą, apie 17 val.');
+  else eilute('priminimai', 'nezinoma', NEPAVYKO);
+  return d !== undefined && (!d.veikia || d.nepavyko !== undefined);
+}
+
 async function busenosFailas(): Promise<Busena> {
   const r = await fetch('/admin/busena.json', { cache: 'no-cache' });
   const b: unknown = r.ok ? await r.json() : null;
@@ -61,10 +82,12 @@ async function pagrindinis(): Promise<void> {
   const failas = busenosFailas().catch((e: unknown) => void console.warn(e));
   // Talpa parodoma iškart, nelaukiant „GitHub“; jo atsakymas būseną gali tik pabloginti
   void failas.then((b) => { if (b) talpa(b, talposBusena(b.dydziai.is_viso, b.riba)); });
-  const [b, p, s] = await Promise.all([
+  const imti = imtiKarta(imtiIsGithub);
+  const [b, p, s, pr] = await Promise.all([
     failas,
-    publikavimas(imtiIsGithub).catch((e: unknown) => void console.warn(e)),
-    savaitinisDarbas(imtiIsGithub).catch((e: unknown) => void console.warn(e)),
+    publikavimas(imti).catch((e: unknown) => void console.warn(e)),
+    savaitinisDarbas(imti).catch((e: unknown) => void console.warn(e)),
+    priminimuDarbas(imti).catch((e: unknown) => void console.warn(e)),
   ]);
   const nepublikuota = p?.busena === 'nepavyko' ? p : undefined;
   // Nepublikuotos versijos dydžio šiame puslapyje nėra: busena.json – iš tos, kurią mato lankytojai
@@ -87,8 +110,10 @@ async function pagrindinis(): Promise<void> {
   if (!s) eilute('savaitinis', 'nezinoma', NEPAVYKO);
   else if (s.veikia) eilute('savaitinis', 'gerai', 'Veikia.');
   // Ranka išjungto darbo išsaugojimas neįjungia
-  else if (s.ranka) eilute('savaitinis', 'demesio', 'Išjungtas ranka – įjungti galima „GitHub“: ', nuoroda(`${REPOZITORIJA}/actions/workflows/naktinis.yml`, 'Savaitinis atnaujinimas'), '.');
+  else if (s.ranka) eilute('savaitinis', 'demesio', 'Išjungtas ranka – įjungti galima „GitHub“: ', darboNuoroda('naktinis.yml', 'Savaitinis atnaujinimas'), '.');
   else eilute('savaitinis', 'demesio', 'Išjungtas – išsaugokite bet ką per /admin, ir įsijungs.');
+
+  const priminimaiNeveikia = priminimai(b?.priminimai, pr);
 
   const dom = b && domenas(b.domenas_iki, siandienLietuvoje());
   if (dom) eilute('domenas', dom.lygis, dom.tekstas);
@@ -102,6 +127,7 @@ async function pagrindinis(): Promise<void> {
       nepublikuota: nepublikuota?.priezastis.replace(/[.\s]+$/, ''),
       nezinoma: !p,
       savaitinisIsjungtas: s !== undefined && !s.veikia,
+      priminimaiNeveikia,
     })
     : { lygis: 'demesio', tekstas: 'Būklės patikrinti nepavyko, bandykite vėliau.' };
   rasyti('[data-isvada]', i.tekstas);
@@ -113,7 +139,7 @@ async function pagrindinis(): Promise<void> {
     rasyti('[data-cms]', b.cms_versija ?? 'nežinoma');
     rasyti('[data-kada]', `Talpos duomenys – ${kada(b.sukurta)}, kai svetainė paskutinį kartą publikuota.`);
   }
-  saugyklosDydis(imtiIsGithub).then((d) => rasyti('[data-saugykla]', mb(d)), () => rasyti('[data-saugykla]', NEPAVYKO));
+  saugyklosDydis(imti).then((d) => rasyti('[data-saugykla]', mb(d)), () => rasyti('[data-saugykla]', NEPAVYKO));
 }
 
 void pagrindinis();

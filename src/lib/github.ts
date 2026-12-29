@@ -1,8 +1,8 @@
 /* Ar paskutinis išsaugojimas publikuotas – iš viešos „GitHub“ API, be rakto: repozitorija vieša. Tik taip
    galima sužinoti ir tai, kad nauja versija nepublikuota – pačioje svetainėje tada lieka senoji.
 
-   Be rakto leidžiama 60 užklausų per valandą iš vieno IP adreso, todėl jų kuo mažiau: kai viskas gerai – viena,
-   nepavykus – dar dvi priežasčiai sužinoti.
+   Be rakto leidžiama 60 užklausų per valandą iš vieno IP adreso, todėl jų kuo mažiau: publikavimo būsenai, kai viskas
+   gerai, – viena, nepavykus – dar dvi priežasčiai sužinoti; planinių darbų būsenoms – viena bendra.
    https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api */
 import { VIRSYTA_ANTRASTE } from './bukle.ts';
 
@@ -22,6 +22,16 @@ export const imtiIsGithub: Imti = async (kelias) => {
   return r.json();
 };
 
+/** Tas pats adresas klausiamas tik kartą, nors jo atsakymo reikia kelioms būklės eilutėms. */
+export function imtiKarta(imti: Imti): Imti {
+  const atsakymai = new Map<string, Promise<unknown>>();
+  return (kelias) => {
+    const atsakymas = atsakymai.get(kelias) ?? imti(kelias);
+    atsakymai.set(kelias, atsakymas);
+    return atsakymas;
+  };
+}
+
 interface Paleidimas { id: number; path: string; status: string | null; conclusion: string | null; html_url: string; updated_at: string }
 interface Darbas {
   name: string; conclusion: string | null; check_run_url: string;
@@ -35,10 +45,14 @@ export type Publikavimas =
 
 const DARBAI = /\/(?:deploy|naktinis)\.yml(?:@|$)/;
 
+/** Paskutiniai visų darbų paleidimai, naujausias pirmas. Priminimų darbas vykdomas kasdien, todėl tarp dviejų
+    publikavimų jų būna bent septyni – 50 užtenka su didele atsarga. */
+const paleidimai = async (imti: Imti): Promise<Paleidimas[]> =>
+  (await imti('/actions/runs?branch=main&per_page=50') as { workflow_runs: Paleidimas[] }).workflow_runs;
+
 /** Paskutinio publikavimo darbo baigtis. */
 export async function publikavimas(imti: Imti): Promise<Publikavimas> {
-  const { workflow_runs: visi } = await imti('/actions/runs?branch=main&per_page=20') as { workflow_runs: Paleidimas[] };
-  const p = visi.find((x) => DARBAI.test(x.path));
+  const p = (await paleidimai(imti)).find((x) => DARBAI.test(x.path));
   if (!p) throw new Error('nėra nė vieno publikavimo');
   const nuoroda = p.html_url;
   if (p.status !== 'completed') return { busena: 'vyksta', nuoroda };
@@ -61,10 +75,28 @@ export async function publikavimas(imti: Imti): Promise<Publikavimas> {
   return nesekme(`publikavimo darbe nepavyko žingsnis „${zingsnis ?? nepavykes.name}“`);
 }
 
-/** Ar savaitinis darbas įjungtas („GitHub“ jį išjungia po 60 dienų be pakeitimų). */
-export async function savaitinisDarbas(imti: Imti): Promise<{ veikia: boolean; ranka: boolean }> {
-  const { state } = await imti('/actions/workflows/naktinis.yml') as { state: string };
+export interface PlaninisDarbas {
+  /** Įjungtas. „GitHub“ planinius darbus išjungia po 60 dienų be pakeitimų. */
+  veikia: boolean;
+  ranka: boolean;
+  /** Paskutinio baigto paleidimo adresas, jei jis nepavyko. */
+  nepavyko?: string;
+}
+
+async function arIjungtas(imti: Imti, failas: string): Promise<PlaninisDarbas> {
+  const { workflows } = await imti('/actions/workflows?per_page=100') as { workflows: { path: string; state: string }[] };
+  const state = workflows.find((w) => w.path === `.github/workflows/${failas}`)?.state;
+  if (!state) throw new Error(`nėra darbo ${failas}`);
   return { veikia: state === 'active', ranka: state === 'disabled_manually' };
+}
+
+export const savaitinisDarbas = (imti: Imti): Promise<PlaninisDarbas> => arIjungtas(imti, 'naktinis.yml');
+
+/** Priminimų darbas nieko nepublikuoja, todėl jo nesėkmė matoma tik iš jo paties paleidimo. */
+export async function priminimuDarbas(imti: Imti): Promise<PlaninisDarbas> {
+  const [busena, visi] = await Promise.all([arIjungtas(imti, 'priminimas.yml'), paleidimai(imti)]);
+  const p = visi.find((x) => /\/priminimas\.yml(?:@|$)/.test(x.path) && x.status === 'completed');
+  return p && p.conclusion !== 'success' ? { ...busena, nepavyko: p.html_url } : busena;
 }
 
 /** Saugyklos dydis su istorija, baitais: API jį pateikia kilobaitais. */

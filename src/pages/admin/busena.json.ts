@@ -23,7 +23,7 @@ function ankstesne(): Busena | undefined {
 export const GET: APIRoute = async () => {
   const [a, n, r] = [await albumai(), await naujienos(), (await renginiai()).visi];
   const { domenas_iki: iki } = svetaine();
-  const automatika = atliekuNustatymai().automatinis_atnaujinimas;
+  const { automatinis_atnaujinimas: automatika, priminimas_el_pastu: priminimai } = atliekuNustatymai();
   const busena: Busena = {
     sukurta: new Date().toISOString(),
     irasas: null,
@@ -45,6 +45,7 @@ export const GET: APIRoute = async () => {
         baigtis: automatika ? process.env.SB_GRAFIKO_PATIKRA : undefined, ankstesne: ankstesne()?.atliekos, irasyta: grafikasPatikrintas(), siandien: SIANDIEN,
       }),
     },
+    priminimai,
     domenas_iki: arData(iki) ? iki : null,
     cms_versija: cmsVersija(),
   };

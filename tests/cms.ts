@@ -12,20 +12,27 @@ export function busena(dalis: number, keisti: Partial<Busena> = {}): Busena {
     dydziai: { nuotraukos: uzimta - dokumentai - 6_100_000, dokumentai, svetaine: 6_100_000, is_viso: uzimta },
     kiekiai: { albumai: Math.round(dalis * 90), nuotraukos: Math.round(dalis * 2400), dokumentai: 23, naujienos: 41, renginiai: 12 },
     nuotraukos_pedsakas: 400_000, kurimo_trukme: 21.4,
-    atliekos: { automatika: true, patikrinta: '2026-07-27', pavyko: true }, domenas_iki: '2029-12-29', cms_versija: '5.26.1', ...keisti,
+    atliekos: { automatika: true, patikrinta: '2026-07-27', pavyko: true }, priminimai: true, domenas_iki: '2029-12-29', cms_versija: '5.26.1', ...keisti,
   };
 }
 
 const paleidimas = { id: 7, path: '.github/workflows/deploy.yml', status: 'completed', conclusion: 'success', html_url: 'https://github.com/SB-Sernai/sb-sernai.github.io/actions/runs/7', updated_at: '2026-07-27T06:13:00Z' };
 export const NEPUBLIKUOTA = 'Užimta 1 012 MB, o telpa 980 MB: nuotraukos – 987 MB, dokumentai – 19 MB, pati svetainė – 6 MB. Lankytojai mato ankstesnę versiją. Ištrinkite nereikalingus albumus ar dokumentus per /admin – svetainė atsinaujins pati.';
 
-/** „GitHub“ atsakymai: 'gerai', 'talpa' – nepublikuota dėl vietos, 'neveikia' – API nepasiekiama. */
-export type Github = 'gerai' | 'talpa' | 'neveikia';
+/** „GitHub“ atsakymai: 'gerai', 'talpa' – nepublikuota dėl vietos, 'neveikia' – API nepasiekiama, 'isjungti' ir
+    'isjungti ranka' – planiniai darbai išjungti, 'priminimas' – nepavyko paskutinis priminimų darbas. */
+export type Github = 'gerai' | 'talpa' | 'neveikia' | 'isjungti' | 'isjungti ranka' | 'priminimas';
 function atsakymas(url: string, b: Github): object | undefined {
-  if (url.includes('/actions/runs?')) return { workflow_runs: [{ ...paleidimas, conclusion: b === 'talpa' ? 'failure' : 'success' }] };
+  if (url.includes('/actions/runs?')) {
+    const priminimas = { ...paleidimas, id: 8, path: '.github/workflows/priminimas.yml', conclusion: b === 'priminimas' ? 'failure' : 'success', html_url: paleidimas.html_url.replace(/7$/, '8') };
+    return { workflow_runs: [priminimas, { ...paleidimas, conclusion: b === 'talpa' ? 'failure' : 'success' }] };
+  }
   if (url.endsWith('/jobs')) return { jobs: [{ name: 'Kūrimas', conclusion: 'failure', check_run_url: 'https://api.github.com/cr/1', steps: [{ name: 'Ar svetainė telpa', conclusion: 'failure' }] }] };
   if (url.endsWith('/annotations')) return [{ annotation_level: 'failure', title: 'Svetainė nepublikuota – viršyta talpa', message: NEPUBLIKUOTA }];
-  if (url.endsWith('/naktinis.yml')) return { state: 'active' };
+  if (url.includes('/actions/workflows?')) {
+    const state = b === 'isjungti' ? 'disabled_inactivity' : b === 'isjungti ranka' ? 'disabled_manually' : 'active';
+    return { workflows: ['deploy', 'naktinis', 'priminimas'].map((v) => ({ path: `.github/workflows/${v}.yml`, state })) };
+  }
   if (url.endsWith('/sb-sernai.github.io')) return { size: 41_200 };
   return undefined;
 }

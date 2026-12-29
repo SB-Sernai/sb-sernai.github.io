@@ -11,7 +11,7 @@ import {
   LAIKO_RIBA, NUOTRAUKOS_KOEFICIENTAS, NUOTRAUKOS_PEDSAKAS, TALPOS_RIBA, arBusena, arPublikuoti, domenas, grafikas, grafikoPatikra, isvada, mb,
   netelpa, pedsakas, poreikis, procentai, savaitiniaiIspejimai, talposBusena, telpaNuotrauku, virsytaPranesimas, type Busena,
 } from '../src/lib/bukle.ts';
-import { publikavimas, saugyklosDydis, savaitinisDarbas, type Imti } from '../src/lib/github.ts';
+import { imtiKarta, priminimuDarbas, publikavimas, saugyklosDydis, savaitinisDarbas, type Imti } from '../src/lib/github.ts';
 import { dydziai, kategorija, papildytiBusena } from '../src/lib/talpa.ts';
 
 const R = TALPOS_RIBA;
@@ -21,7 +21,7 @@ const busena = (uzimta: number, keisti: Partial<Busena> = {}): Busena => ({
   dydziai: { nuotraukos: uzimta - 11e6, dokumentai: 5e6, svetaine: 6e6, is_viso: uzimta },
   kiekiai: { albumai: 12, nuotraukos: 340, dokumentai: 8, naujienos: 20, renginiai: 4 },
   nuotraukos_pedsakas: 300_000, kurimo_trukme: 12.5,
-  atliekos: { automatika: true, patikrinta: '2027-03-01', pavyko: true }, domenas_iki: '2029-12-29', cms_versija: '5.26.1', ...keisti,
+  atliekos: { automatika: true, patikrinta: '2027-03-01', pavyko: true }, priminimai: true, domenas_iki: '2029-12-29', cms_versija: '5.26.1', ...keisti,
 });
 const beTarpu = (t: string | undefined): string => (t ?? '').replaceAll('\u00a0', ' ');
 
@@ -131,6 +131,7 @@ test('bendra išvada – vienas sakinys', () => {
   assert.equal(t({ talpa: 'mazeja' }), 'Reikia dėmesio: mažėja vietos.');
   assert.equal(t({ talpa: 'baigiasi', domenas: 'demesio' }), 'Reikia dėmesio: baigiasi vieta, artėja domeno pratęsimas.');
   assert.equal(t({ grafikas: 'demesio', savaitinisIsjungtas: true }), 'Reikia dėmesio: nepavyko atliekų grafiko patikra, išjungtas savaitinis darbas.');
+  assert.equal(t({ priminimaiNeveikia: true }), 'Reikia dėmesio: neveikia priminimai el. paštu.');
   assert.match(t({ talpa: 'virsyta', nepublikuota: 'x' }), /^Svetainė neatnaujinama: viršyta talpa\./);
   assert.equal(t({ nepublikuota: 'publikavimo darbe nepavyko žingsnis „Testai“' }), 'Svetainė neatnaujinama: publikavimo darbe nepavyko žingsnis „Testai“.');
   assert.match(t({ nezinoma: true }), /nepavyko patikrinti/);
@@ -200,10 +201,33 @@ test('publikavimo būsena', async () => {
   assert.deepEqual(await publikavimas(api([paleidimas('failure')], [darbas('Kūrimas', 'timed_out')]).imti), { ...p, priezastis: 'publikavimas užtruko ilgiau, nei leidžiama' });
   await assert.rejects(publikavimas(api([kitas]).imti));
 
-  assert.deepEqual(await savaitinisDarbas(async () => ({ state: 'active' })), { veikia: true, ranka: false });
-  assert.deepEqual(await savaitinisDarbas(async () => ({ state: 'disabled_inactivity' })), { veikia: false, ranka: false });
-  assert.deepEqual(await savaitinisDarbas(async () => ({ state: 'disabled_manually' })), { veikia: false, ranka: true });
   assert.equal(await saugyklosDydis(async () => ({ size: 1000 })), 1_024_000);
+});
+
+test('planinių darbų būsenos – iš bendrų užklausų', async () => {
+  const kviesta: string[] = [];
+  const imti = (naktinis: string, priminimas: string, paleidimai: object[] = []): Imti => imtiKarta(async (k) => {
+    kviesta.push(k);
+    return k.startsWith('/actions/workflows') ? { workflows: [{ path: '.github/workflows/naktinis.yml', state: naktinis }, { path: '.github/workflows/priminimas.yml', state: priminimas }] } : { workflow_runs: paleidimai };
+  });
+  assert.deepEqual(await savaitinisDarbas(imti('active', 'x')), { veikia: true, ranka: false });
+  assert.deepEqual(await savaitinisDarbas(imti('disabled_inactivity', 'x')), { veikia: false, ranka: false });
+  assert.deepEqual(await savaitinisDarbas(imti('disabled_manually', 'x')), { veikia: false, ranka: true });
+  assert.deepEqual(await priminimuDarbas(imti('x', 'disabled_inactivity')), { veikia: false, ranka: false });
+  await assert.rejects(savaitinisDarbas(async () => ({ workflows: [] })));
+
+  // Kitų darbų ir dar nebaigtas paleidimas nesvarbūs, sprendžia paskutinis baigtas
+  const path = '.github/workflows/priminimas.yml';
+  const nepavykes = paleidimas('failure', { path, html_url: 'https://github.com/x/9' });
+  const veikia = { veikia: true, ranka: false };
+  assert.deepEqual(await priminimuDarbas(imti('x', 'active', [paleidimas('failure'), paleidimas(null, { path }), paleidimas('success', { path }), nepavykes])), veikia);
+  assert.deepEqual(await priminimuDarbas(imti('x', 'active', [nepavykes, paleidimas('success', { path })])), { ...veikia, nepavyko: 'https://github.com/x/9' });
+  assert.deepEqual(await priminimuDarbas(imti('x', 'active')), veikia, 'dar nepaleistas');
+
+  kviesta.length = 0;
+  const visoms = imti('active', 'active', [paleidimas('success')]);
+  await Promise.all([publikavimas(visoms), savaitinisDarbas(visoms), priminimuDarbas(visoms)]);
+  assert.equal(kviesta.length, 2, 'visoms trims eilutėms – dvi užklausos');
 });
 
 /* „Actions“ žingsnis ------------------------------------------------------------ */

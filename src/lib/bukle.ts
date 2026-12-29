@@ -1,5 +1,6 @@
 /* Svetainės talpa ir būklė: ribos, būsenos ir jų paaiškinimai žodžiais. Naudojama kuriant (busena.json),
    „Actions“ (scripts/talpa.mjs), būklės puslapyje ir administravimo lange, todėl čia – jokių failų ir tinklo. */
+import { SVETAINE } from './adresas.ts';
 import { arData, ilgaData, type Iso } from './datos.ts';
 import { kiekis } from './tekstas.ts';
 
@@ -23,7 +24,7 @@ const BAIGIASI = 0.9;
 const DOMENAS_DEMESIO = 90;
 const DOMENAS_KLAIDA = 30;
 
-export const BUKLES_PUSLAPIS = 'https://sbsernai.lt/admin/bukle/';
+export const BUKLES_PUSLAPIS = `${SVETAINE}/admin/bukle/`;
 
 export interface Dydziai { nuotraukos: number; dokumentai: number; svetaine: number; is_viso: number }
 export interface GrafikoPatikra { patikrinta: Iso | null; pavyko: boolean }
@@ -40,6 +41,8 @@ export interface Busena {
   /** Sekundėmis */
   kurimo_trukme: number;
   atliekos: { automatika: boolean } & GrafikoPatikra;
+  /** Ar nustatymuose įjungti priminimai el. paštu */
+  priminimai: boolean;
   domenas_iki: Iso | null;
   cms_versija: string | null;
 }
@@ -159,6 +162,8 @@ export interface Isvadai {
   /** Nepavyko sužinoti, ar paskutinis išsaugojimas publikuotas */
   nezinoma?: boolean;
   savaitinisIsjungtas?: boolean;
+  /** Įjungti nustatymuose, bet jų darbas išjungtas arba nepavyko */
+  priminimaiNeveikia?: boolean;
 }
 
 export function isvada(b: Isvadai): { lygis: Lygis; tekstas: string } {
@@ -171,6 +176,7 @@ export function isvada(b: Isvadai): { lygis: Lygis; tekstas: string } {
     b.domenas === 'demesio' && 'artėja domeno pratęsimas',
     b.grafikas !== 'gerai' && 'nepavyko atliekų grafiko patikra',
     b.savaitinisIsjungtas && 'išjungtas savaitinis darbas',
+    b.priminimaiNeveikia && 'neveikia priminimai el. paštu',
   ].filter(Boolean);
   if (reikia.length) return { lygis: b.domenas === 'klaida' ? 'klaida' : 'demesio', tekstas: `Reikia dėmesio: ${reikia.join(', ')}.` };
   if (b.nezinoma) return { lygis: 'gerai', tekstas: 'Trūkumų nematyti, tik nepavyko patikrinti, ar publikuotas paskutinis išsaugojimas.' };
