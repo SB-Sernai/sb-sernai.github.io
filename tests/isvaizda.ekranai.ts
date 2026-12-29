@@ -111,3 +111,24 @@ for (const width of [320, 360, 390, 769, 810, 900, 993, 1280]) {
     await expect(page.locator('.site-footer li', { hasText: 'tel.' }).first()).toHaveText('Pirmininkas – tel. +370 600 00001');
   });
 }
+
+/* Slapukų pranešimo svetainėje nėra, nes nėra ko pranešti. Jei šis testas nebepraeina, pirmiausia spręsti dėl
+   pranešimo ir privatumo puslapio, o ne taisyti testą. */
+test('vieši puslapiai neįrašo slapukų, nenaudoja naršyklės saugyklos ir nesikreipia į kitus serverius', async ({ page, context, baseURL }) => {
+  const isorines: string[] = [];
+  context.on('request', (r) => { if (!r.url().startsWith(`${baseURL}/`) && !/^(?:data|blob):/.test(r.url())) isorines.push(r.url()); });
+  // Visi vieši puslapiai – iš svetainės žemėlapio, todėl nauji patikrinami savaime
+  const zemelapis = await (await page.request.get('/sitemap-0.xml')).text();
+  const puslapiai = [...[...zemelapis.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1] ?? '').pathname), '/404.html'];
+  expect(puslapiai).toEqual(expect.arrayContaining(PUSLAPIAI));
+  for (const p of puslapiai) {
+    await page.goto(p, { waitUntil: 'networkidle' });
+    const irasai = await page.evaluate(async () => ({
+      slapukai: document.cookie, localStorage: Object.keys(localStorage), sessionStorage: Object.keys(sessionStorage),
+      duomenuBazes: (await indexedDB.databases()).length, tarnybiniai: 'serviceWorker' in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0,
+    }));
+    expect.soft(irasai, p).toEqual({ slapukai: '', localStorage: [], sessionStorage: [], duomenuBazes: 0, tarnybiniai: 0 });
+  }
+  expect(await context.cookies()).toEqual([]);
+  expect(isorines).toEqual([]);
+});

@@ -108,7 +108,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - `src/styles/sernai.css` – dizaino etalono kopija, jos nekeisti. Papildymai – `papildymai.css`, tais pačiais kintamaisiais.
 - Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px; ir ten antraščių žodžiai nelaužomi, o atliekų lentelė telpa be slinkimo.
 - Liečiami valdikliai – ne mažesni kaip 44 px. Kas neveikia be JavaScript, žymima klase `js-only`.
-- Viešuose puslapiuose – jokių išorinių užklausų. „Facebook“ įkeliamas tik paspaudus. Į „GitHub“ API kreipiasi tik būklės puslapis ir rodiklis.
+- Viešuose puslapiuose – jokių išorinių užklausų, slapukų ir naršyklės saugyklos, todėl slapukų pranešimo nėra (tikrina `isvaizda.ekranai.ts`). „Facebook“ įkeliamas tik paspaudus. Į „GitHub“ API kreipiasi tik būklės puslapis ir rodiklis.
 - Spausdinimui – atskiri A4 lapai (`Lapas.astro`), ekrane nematomi.
 - Astro praleidžia tarpus tarp eilutėmis atskirtų elementų; kur tarpas svarbus – `{' '}` arba viena eilutė.
 
