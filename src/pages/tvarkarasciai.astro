@@ -35,9 +35,15 @@ const lapoSaltinis = (g: MetuGrafikas): string => {
 const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean).join(', ');
 ---
 <Maketas pavadinimas="Tvarkaraščiai" aprasas="Atliekų išvežimo grafikas ir vandens tiekimo laistymui laikas sodininkų bendrijoje „Šernai“, Žiaukų k." lapai diena>
-  <PuslapioAntraste pavadinimas="Tvarkaraščiai" ivadas="Atliekų išvežimo dienos ir vandens tiekimo laistymui laikas." />
+  <PuslapioAntraste pavadinimas="Tvarkaraščiai" ivadas="Atliekų išvežimo dienos ir vandens tiekimo laistymui laikas.">
+    <ul class="page-links no-print">
+      <li><a class="section__all" href="#atliekos">Atliekų išvežimas</a></li>
+      <li><a class="section__all" href="#vanduo">Vanduo laistymui</a></li>
+    </ul>
+  </PuslapioAntraste>
 
-  <section class="section" aria-label="Atliekų išvežimas">
+  {/* Nuoroda veda į visą skyrių, o ne į metų antraštę: praėjusių metų grafiką naršyklė paslepia */}
+  <section class="section" id="atliekos" aria-label="Atliekų išvežimas">
     <div class="wrap stack">
       {metai.map((g, i) => (
         <div class="stack metai" data-metai-iki={i < metai.length - 1 ? g.metai : undefined} data-laukia>
@@ -67,10 +73,10 @@ const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean
     </div>
   </section>
 
-  <section class="section section--tint" aria-labelledby="vanduo">
+  <section class="section section--tint" id="vanduo" aria-labelledby="vandens-antraste">
     <div class="wrap stack">
       <div class="section__head">
-        <h2 class="section__title" id="vanduo">Vandens tiekimas laistymui</h2>
+        <h2 class="section__title" id="vandens-antraste">Vandens tiekimas laistymui</h2>
         <button class="btn btn--ghost btn--small no-print js-only" type="button" data-spausdinti="vanduo">Spausdinti vandens grafiką</button>
       </div>
       <div class:list={['status', v.sezonas ? 'status--water' : 'status--off']} data-lenta hidden>
@@ -82,8 +88,9 @@ const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean
           <span class="status__value">{tarpai(v.pastaba || SEZONAS_BAIGTAS)}</span>
         </div>
       )}
+      {!v.sezonas && <p data-laukia>Grafikas galioja laistymo sezono metu.</p>}
       <div class="table-wrap" data-laukia>
-        <table class="table table--narrow" data-vanduo-lentele>
+        <table class:list={['table', 'table--narrow', { 'is-off': !v.sezonas }]} data-vanduo-lentele>
           <caption class="visually-hidden">Vandens tiekimo laistymui laikas pagal savaitės dienas</caption>
           <thead><tr><th scope="col">Diena</th><th scope="col">Laikas</th></tr></thead>
           <tbody>

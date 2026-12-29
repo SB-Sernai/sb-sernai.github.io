@@ -24,6 +24,11 @@ html:not(.js) .nav-toggle { display: none; }
 .week__fact .reminder { font-size: var(--t-md); font-weight: 400; }
 .status .reminder { grid-column: -2 / -1; }
 
+/* Tvarkaraščiai: nuorodos į skyrius po puslapio antrašte */
+.page-links { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin-top: var(--s-4); }
+
+/* Praėję mėnesiai ir ne sezono metu nustojęs galioti vandens grafikas prislopinti; kontrastas – ne mažiau 4,5:1 */
+.table tr.is-past :is(th, td), .table.is-off { color: var(--pilka); }
 
 /* „Tel. +370 …“ į kitą eilutę keliama visa kartu. Laužoma tik tada, kai netelpa į visą plotį (tekstą labai
    padidinus), todėl puslapis ir tada neslenka į šoną */

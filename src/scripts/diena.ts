@@ -29,7 +29,11 @@ function lenta(d: LentosDuomenys | null, siandien: Iso): void {
   for (const e of visi('[data-lenta]')) e.hidden = !d;
   for (const e of visi('[data-be-lentos]')) e.hidden = d !== null;
   const kitas = d ? artimiausias(d.datos, d.rusys, siandien)?.data : undefined;
-  for (const tr of visi('[data-menuo]')) tr.classList.toggle('is-now', d !== null && siandien.startsWith(tr.dataset['menuo'] ?? '-'));
+  for (const tr of visi('[data-menuo]')) {
+    const menuo = tr.dataset['menuo'] ?? '';
+    tr.classList.toggle('is-now', d !== null && menuo === siandien.slice(0, 7));
+    tr.classList.toggle('is-past', d !== null && menuo < siandien.slice(0, 7));
+  }
   for (const td of visi('[data-datos]')) {
     td.classList.toggle('is-next', kitas !== undefined && (td.dataset['datos'] ?? '').split(' ').includes(kitas));
   }

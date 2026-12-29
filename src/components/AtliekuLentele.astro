@@ -4,7 +4,7 @@ import type { Stulpelis } from '../lib/atliekos.ts';
 import { MENESIAI, didzioji, isoData } from '../lib/datos.ts';
 interface Props { metai: number; stulpeliai: Stulpelis[] }
 const { metai, stulpeliai } = Astro.props;
-// Šį mėnesį ir artimiausią išvežimą pažymi naršyklė (src/scripts/diena.ts)
+// Praėjusius mėnesius, šį mėnesį ir artimiausią išvežimą pažymi naršyklė (src/scripts/diena.ts)
 ---
 <div class="table-wrap">
   <table class="table table--medium" data-atliekos>
