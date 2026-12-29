@@ -1,5 +1,6 @@
 ---
 const MENIU = [
+  ['Pradžia', '/'],
   ['Naujienos', '/naujienos/'],
   ['Renginiai', '/renginiai/'],
   ['Tvarkaraščiai', '/tvarkarasciai/'],
@@ -8,8 +9,9 @@ const MENIU = [
   ['Kontaktai', '/kontaktai/'],
 ] as const;
 const kelias = Astro.url.pathname;
+// „/“ yra kiekvieno adreso pradžia, todėl „Pradžia“ aktyvi tik pačiame pradžios puslapyje
 const dabar = (adresas: string): 'page' | 'true' | undefined =>
-  kelias === adresas ? 'page' : kelias.startsWith(adresas) ? 'true' : undefined;
+  kelias === adresas ? 'page' : adresas !== '/' && kelias.startsWith(adresas) ? 'true' : undefined;
 ---
 <header class="site-header">
   <div class="wrap site-header__in">
@@ -20,7 +22,8 @@ const dabar = (adresas: string): 'page' | 'true' | undefined =>
         <span class="brand__name">Šernai</span>
       </span>
     </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="meniu">Meniu</button>
+    {/* Abu užrašai – vienoje vietoje, todėl mygtuko plotis nesikeičia; matomas vienas, pagal aria-expanded (papildymai.css) */}
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="meniu"><span class="nav-toggle__open">Meniu</span><span class="nav-toggle__close">Uždaryti</span></button>
     <nav class="site-nav" id="meniu" aria-label="Pagrindinis meniu" data-open="true">
       <ul class="site-nav__list">
         {MENIU.map(([vardas, adresas]) => (

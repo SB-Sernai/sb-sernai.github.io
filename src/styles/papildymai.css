@@ -4,6 +4,11 @@
 /* Valdikliai, kurie be JavaScript neveikia */
 html:not(.js) .js-only { display: none !important; }
 html:not(.js) .nav-toggle { display: none; }
+
+/* Meniu mygtuko užrašai „Meniu“ ir „Uždaryti“ užima tą pačią vietą, todėl plotį lemia ilgesnis ir jis nesikeičia */
+.nav-toggle__open, .nav-toggle__close { grid-area: 1 / 1; }
+.nav-toggle[aria-expanded="false"] .nav-toggle__close,
+.nav-toggle[aria-expanded="true"] .nav-toggle__open { visibility: hidden; }
 [hidden] { display: none !important; }
 
 /* Kas priklauso nuo šiandienos, nerodoma, kol to nesutvarkė src/scripts/diena.ts – neteisinga diena nesumirga.
@@ -245,6 +250,8 @@ html:has(.lightbox[open]) { overflow: hidden; }
 /* Mažiausi telefonai (320–360 px): ilgiausia antraštė „Tvarkaraščiai“ ir atliekų lentelė telpa nelaužomos */
 @media (max-width: 22.5rem) {
   :root { --t-3xl: 1.85rem; }
+  /* „Uždaryti“ telpa šalia logotipo ir 320 px ekrane */
+  .nav-toggle { padding-inline: var(--s-2); }
   .th-kind { flex-wrap: wrap; row-gap: 0; }
 }
 
@@ -252,6 +259,9 @@ html:has(.lightbox[open]) { overflow: hidden; }
 .section__head:has(> .btn) { row-gap: var(--s-4); }
 
 @media (max-width: 62rem) {
+  .nav-toggle { display: inline-grid; justify-items: center; }
+  /* Atidarius meniu, logotipas ir mygtukas lieka tame pačiame aukštyje */
+  .site-header__in { align-content: flex-start; }
   .site-nav__link[aria-current="true"] { border-bottom-color: var(--linija); box-shadow: inset 6px 0 0 var(--medetka); padding-left: var(--s-4); }
 }
 
