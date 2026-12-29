@@ -1,9 +1,10 @@
 ---
 import RusiesZyma from './RusiesZyma.astro';
 import type { Stulpelis } from '../lib/atliekos.ts';
-import { MENESIAI, didzioji, isoData, type Iso } from '../lib/datos.ts';
-interface Props { metai: number; stulpeliai: Stulpelis[]; siandien: Iso; kitas: Iso | null }
-const { metai, stulpeliai, siandien, kitas } = Astro.props;
+import { MENESIAI, didzioji, isoData } from '../lib/datos.ts';
+interface Props { metai: number; stulpeliai: Stulpelis[] }
+const { metai, stulpeliai } = Astro.props;
+// Šį mėnesį ir artimiausią išvežimą pažymi naršyklė (src/scripts/diena.ts)
 ---
 <div class="table-wrap">
   <table class="table table--medium" data-atliekos>
@@ -18,12 +19,12 @@ const { metai, stulpeliai, siandien, kitas } = Astro.props;
       {MENESIAI.map((menuo, i) => {
         const raktas = isoData(metai, i + 1, 1).slice(0, 7);
         return (
-          <tr class:list={{ 'is-now': siandien.startsWith(raktas) }} data-menuo={raktas}>
+          <tr data-menuo={raktas}>
             <th scope="row">{didzioji(menuo)}</th>
             {stulpeliai.map(({ menesiai }) => {
               const datos = menesiai[i] ?? [];
               return datos.length
-                ? <td class:list={{ 'is-next': kitas !== null && datos.includes(kitas) }} data-datos={datos.join(' ')}>{datos.map((d) => Number(d.slice(8))).join(', ')}</td>
+                ? <td data-datos={datos.join(' ')}>{datos.map((d) => Number(d.slice(8))).join(', ')}</td>
                 : <td class="table__none">–</td>;
             })}
           </tr>

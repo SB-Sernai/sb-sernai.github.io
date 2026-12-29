@@ -70,6 +70,8 @@ export async function paruostiTurini(rusis, vardas = rusis) {
     priedai: [{ pavadinimas: 'Bandomasis priedas', failas: '/dokumentai/protokolas.pdf' }, { pavadinimas: 'Dingęs priedas', failas: '/dokumentai/nera.pdf' },
       { pavadinimas: 'Priedas didžiosiomis raidėmis', failas: '/dokumentai/Priedas Nr. 2 (Šernai & Ko).PDF' }],
   }, `${pastraipa}\n\n## Antraštė\n\n${pastraipa} [Nuoroda](/kontaktai/) ir [dokumentas](https://sbsernai.lt/dokumentai/is-teksto.pdf#page=2).\n\n- pirmas\n- antras\n\n1. vienas\n2. du\n\n> Citata\n\n![Nuotrauka tekste](./nuotraukos/bandymas.jpg)\n\n![Dingusi](./nuotraukos/nera.jpg)\n\n### Mažesnė antraštė\n\nIlgas adresas https://www.pavyzdys.lt/labai/ilgas/kelias/be/tarpu/${'a'.repeat(70)}`);
+  // Naujausias, bet greitai nustojantis galioti: po jo rodomas ankstesnis
+  rasyti('content/naujienos/2026-07-26-trumpai-galioja.md', { pavadinimas: 'Bandomasis trumpai galiojantis pranešimas', data: '2026-07-26', svarbu: true, svarbu_iki: '2026-07-29' }, pastraipa);
   rasyti('content/naujienos/2026-07-24-facebook.md', { pavadinimas: 'Bandomasis įrašas iš „Facebook“', data: '2026-07-24', saltinis: 'facebook', fb_nuoroda: 'https://www.facebook.com/SodininkuBendrijaSernai' }, pastraipa);
   rasyti('content/naujienos/2026-07-23-be-pavadinimo.md', { data: '2026-07-23', priedai: [{ pavadinimas: 'Priedas', failas: '/dokumentai/nepublikuojamo.pdf' }] }, pastraipa);
   rasyti('content/renginiai/2026-08-01-bandomasis.md', { pavadinimas: 'Bandomoji talka', data: '2026-08-01', laikas: '11:00', vieta: 'Prie bendrijos būstinės' }, pastraipa);

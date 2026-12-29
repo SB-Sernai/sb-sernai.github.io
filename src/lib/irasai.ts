@@ -8,7 +8,7 @@ import { metuDatos, sujungti, type IsvezimoDatos } from './atliekos.ts';
 import { pridetiDienu, type Iso } from './datos.ts';
 import { atliekuRusys, vanduo } from './duomenys.ts';
 import { atkoduoti } from './publikuojami-dokumentai.ts';
-import type { LentosDuomenys, LentosRenginys } from './savaite.ts';
+import { galiojimas, type LentosDuomenys, type LentosRenginys } from './savaite.ts';
 import { istrauka, tarpai } from './tekstas.ts';
 
 export type Naujiena = CollectionEntry<'naujienos'> & { data: { pavadinimas: string; data: Iso } };
@@ -139,12 +139,16 @@ export async function atliekuGrafikai(): Promise<MetuGrafikas[]> {
   return [...pagalMetus.values()].sort((a, b) => a.metai - b.metai);
 }
 
-/** Duomenys savaitės lentai ir naršyklės skriptui: nuo šios savaitės pradžios į priekį. */
+/** Duomenys savaitės lentai, kurią piešia naršyklė: nuo šios savaitės pradžios iki grafiko pabaigos. */
 export async function lentosDuomenys(): Promise<LentosDuomenys> {
-  const nuo = pridetiDienu(SIANDIEN, -7);
   const visos = sujungti((await atliekuGrafikai()).map((g) => g.datos));
+  const galioja = galiojimas(SIANDIEN, visos);
+  // Kūrimo režime įrašoma viskas, kad būtų galima pasižiūrėti ir praėjusią dieną (/?diena=…)
+  if (import.meta.env.DEV) galioja.nuo = '2000-01-01';
+  const { nuo } = galioja;
   const { sezonas, pastaba, dienos } = vanduo();
   return {
+    galioja,
     rusys: atliekuRusys().map(({ id, zymoje }) => ({ id, zymoje })),
     datos: Object.fromEntries(Object.entries(visos).map(([id, datos]) => [id, datos.filter((d) => d >= nuo)])),
     vanduo: { sezonas, pastaba, dienos },

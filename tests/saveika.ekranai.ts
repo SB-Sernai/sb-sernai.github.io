@@ -132,11 +132,12 @@ test.describe('telefonas', () => {
 
 test.describe('be JavaScript', () => {
   test.use({ ...TELEFONAS, javaScriptEnabled: false });
+  // Savaitės lentos be JavaScript nėra – jos vietą ir žymėjimus tikrina diena.ekranai.ts
   test('meniu išskleistas, neveikiantys valdikliai paslėpti, turinys matomas', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('#meniu').getByRole('link', { name: 'Kontaktai' })).toBeVisible();
     await expect(page.locator('.nav-toggle')).toBeHidden();
-    await expect(page.locator('.day')).toHaveCount(7);
+    await expect(page.locator('.day')).toHaveCount(0);
     await expect(page.locator('.js-only:visible')).toHaveCount(0);
     await page.goto('/dokumentai/');
     await expect(page.getByLabel('Ieškoti dokumento')).toBeHidden();

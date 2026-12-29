@@ -1,0 +1,9 @@
+---
+/* Dedama iškart po dalies, kuri priklauso nuo šiandienos: naršyklė ją sutvarko dar prieš parodydama
+   (src/scripts/diena.ts). Pati dalis pažymima data-laukia, o puslapio maketui nurodoma `diena`. */
+import type { LentosDuomenys } from '../lib/savaite.ts';
+interface Props { lenta?: LentosDuomenys }
+const { lenta } = Astro.props;
+---
+{lenta && <script is:inline type="application/json" id="lentos-duomenys" set:html={JSON.stringify(lenta).replace(/</g, '\\u003c')} />}
+<script is:inline>window.sbDiena&&sbDiena()</script>

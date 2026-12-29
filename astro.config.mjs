@@ -3,11 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
+import { iterpiamasSkriptas } from './src/lib/iterpiamas-skriptas.ts';
 import { pasalintiNenaudojamus, pranesimas } from './src/lib/publikuojami-dokumentai.ts';
 import { tarpai } from './src/lib/tekstas.ts';
 
 /* Bandomajam kūrimui (tests/) turinys, viešas katalogas ir rezultatas imami iš kitur */
 const bandymas = process.env.SB_BANDYMAS;
+
+// Bendrijoje yra ir senesnių telefonų
+const NARSYKLES = ['chrome100', 'edge100', 'firefox100', 'safari15', 'ios15'];
 
 /** Tekste nurodyta, bet ištrinta nuotrauka neturi sustabdyti svetainės kūrimo. */
 const praleistiDingusiasNuotraukas = {
@@ -63,10 +67,7 @@ export default defineConfig({
   },
   devToolbar: { enabled: false },
   vite: {
-    build: {
-      // Bendrijoje yra ir senesnių telefonų
-      target: ['chrome100', 'edge100', 'firefox100', 'safari15', 'ios15'],
-      cssTarget: ['chrome100', 'edge100', 'firefox100', 'safari15', 'ios15'],
-    },
+    build: { target: NARSYKLES, cssTarget: NARSYKLES },
+    plugins: [iterpiamasSkriptas('virtual:diena', new URL('./src/scripts/diena.ts', import.meta.url), 'sbDiena', NARSYKLES)],
   },
 });

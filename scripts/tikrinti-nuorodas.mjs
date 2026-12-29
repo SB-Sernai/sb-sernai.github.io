@@ -7,7 +7,10 @@ const saknis = path.resolve(process.argv[2] ?? 'dist');
 const SVETAINE = 'https://sbsernai.lt';
 const failai = readdirSync(saknis, { recursive: true }).map((f) => path.join(saknis, String(f)));
 const puslapiai = failai.filter((f) => f.endsWith('.html') && !f.includes(`${path.sep}admin${path.sep}`));
-const turinys = new Map(puslapiai.map((f) => [f, readFileSync(f, 'utf8')]));
+// Įterptų skriptų tekstas – ne puslapio nuorodos; iš savaitės lentos duomenų paimami renginių adresai
+const beSkriptu = (h) => h.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/g, (_, pradzia, kodas, galas) =>
+  pradzia + (pradzia.includes('lentos-duomenys') ? JSON.parse(kodas).renginiai.map((r) => `<a href="${r.nuoroda}">`).join('') : '') + galas);
+const turinys = new Map(puslapiai.map((f) => [f, beSkriptu(readFileSync(f, 'utf8'))]));
 const atkoduoti = (t) => t.replaceAll('&amp;', '&').replaceAll('&#38;', '&').replaceAll('&quot;', '"');
 
 function rasti(kelias) {

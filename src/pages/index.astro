@@ -3,18 +3,16 @@ import Facebook from '../components/Facebook.astro';
 import NaujienosIrasas from '../components/NaujienosIrasas.astro';
 import Nuotrauka from '../components/Nuotrauka.astro';
 import RenginioIrasas from '../components/RenginioIrasas.astro';
+import Siandien from '../components/Siandien.astro';
 import Maketas from '../layouts/Maketas.astro';
-import { SIANDIEN } from '../lib/aplinka.ts';
 import { kontaktai, svetaine } from '../lib/duomenys.ts';
 import { albumai, lentosDuomenys, naujienos, renginiai } from '../lib/irasai.ts';
-import { isvezimoSakinys, savaite, savaitesHtml, siandienosTekstas, vanduoSiandien } from '../lib/savaite.ts';
 import { didzioji } from '../lib/datos.ts';
 import { tarpai, trumposPareigos } from '../lib/tekstas.ts';
 import { telefonas } from '../lib/telefonas.ts';
 
 const { savaites_tekstas, facebook_rodyti } = svetaine();
 const lenta = await lentosDuomenys();
-const { dienos, rami } = savaite(lenta, SIANDIEN);
 const naujausios = (await naujienos()).slice(0, 3);
 // Rodomi trys artimiausi, dar keli paslėpti – jais naršyklė pakeičia įvykusius iki kito kūrimo
 const artimiausi = (await renginiai()).artimiausi.slice(0, 8);
@@ -26,30 +24,34 @@ const tel = pirmas ? telefonas(pirmas.telefonas) : null;
 const kiti = [...k.asmenys.filter((a) => a !== pirmas).map((a) => trumposPareigos(a.pareigos || a.vardas).toLocaleLowerCase('lt')), ...(k.valdyba.length ? ['valdyba'] : [])];
 const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti.at(-1)}` : (kiti[0] ?? '');
 ---
-<Maketas>
+<Maketas diena>
   <section class="week" aria-labelledby="savaite">
-    <div class="wrap">
+    {/* Datą, du faktus ir savaitės juostą užpildo naršyklė; to nepadarius lieka atsarginis sakinys */}
+    <div class="wrap" data-laukia>
       <div class="week__head">
-        <p class="week__today" data-siandien>{siandienosTekstas(SIANDIEN)}</p>
+        <p class="week__today" data-siandien data-lenta hidden></p>
         <h1 class="week__title" id="savaite">Ši savaitė bendrijoje</h1>
         {savaites_tekstas && <p class="week__lead">{tarpai(savaites_tekstas)}</p>}
       </div>
 
-      <dl class="week__facts">
+      <p class="week__be" data-be-lentos>Savaitės lenta rodoma įjungus „JavaScript“. Atliekų išvežimo ir vandens tiekimo grafikai{'\u00a0'}– puslapyje <a href="/tvarkarasciai/">Tvarkaraščiai</a>.</p>
+
+      <dl class="week__facts" data-lenta hidden>
         <div class="week__fact">
           <dt>Artimiausias atliekų išvežimas</dt>
-          <dd data-isvezimas>{isvezimoSakinys(lenta, SIANDIEN)}</dd>
+          <dd data-isvezimas></dd>
         </div>
         <div class="week__fact">
           <dt>Vanduo laistymui šiandien</dt>
-          <dd data-vanduo>{vanduoSiandien(lenta.vanduo, SIANDIEN)}</dd>
+          <dd data-vanduo></dd>
         </div>
       </dl>
 
-      <ol class:list={['week__strip', { 'is-quiet': rami }]} aria-label="Savaitės dienos" data-savaite set:html={savaitesHtml(dienos)} />
-      <p class="week__quiet" data-rami hidden={!rami}>Šią savaitę išvežimų ir renginių nenumatyta.</p>
+      <ol class="week__strip" aria-label="Savaitės dienos" data-savaite data-lenta hidden></ol>
+      <p class="week__quiet" data-rami data-lenta hidden>Šią savaitę išvežimų ir renginių nenumatyta.</p>
       <p class="week__more"><a href="/tvarkarasciai/">Visi tvarkaraščiai</a></p>
     </div>
+    <Siandien lenta={lenta} />
   </section>
 
   <section class="section" aria-label="Naujienos ir renginiai">
@@ -68,8 +70,9 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
           <h2 class="section__title">Renginiai</h2>
           <a class="section__all" href="/renginiai/">Visi renginiai</a>
         </div>
-        <ul data-artimiausi="3">{artimiausi.map((r, i) => <RenginioIrasas renginys={r} hidden={i > 2} />)}</ul>
-        <p class="empty" data-artimiausiu-nera hidden={artimiausi.length > 0}>Artimiausių renginių kol kas nenumatyta.</p>
+        <ul data-artimiausi="3" data-laukia>{artimiausi.map((r, i) => <RenginioIrasas renginys={r} hidden={i > 2} />)}</ul>
+        <p class="empty" data-artimiausiu-nera hidden={artimiausi.length > 0} data-laukia>Artimiausių renginių kol kas nenumatyta.</p>
+        <Siandien />
       </div>
     </div>
   </section>
@@ -125,5 +128,4 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
       {facebook_rodyti && <Facebook />}
     </div>
   </section>
-  <script is:inline type="application/json" id="lentos-duomenys" set:html={JSON.stringify(lenta).replace(/</g, '\\u003c')} />
 </Maketas>

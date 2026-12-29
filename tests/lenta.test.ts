@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import YAML from 'yaml';
 import { artimiausias, metuDatos, skaitytiDienas, stulpelioPavadinimas, stulpeliai, sujungti, type IsvezimoDatos, type Rusis } from '../src/lib/atliekos.ts';
-import { isvezimoSakinys, savaite, savaitesHtml, siandienosTekstas, vanduoSiandien, vandensBusena, type LentosDuomenys, type LentosRenginys } from '../src/lib/savaite.ts';
+import { galiojimas, isvezimoSakinys, pakanka, savaite, savaitesHtml, siandienosTekstas, vanduoSiandien, vandensBusena, type LentosDuomenys, type LentosRenginys } from '../src/lib/savaite.ts';
 
 const RUSYS: Rusis[] = YAML.parse(readFileSync('src/data/atlieku-rusys.yml', 'utf8')).rusys;
 const pavyzdys = JSON.parse(readFileSync('tests/pavyzdziai/ziauku-k-2026-12-28.json', 'utf8')) as Record<string, { return: { dates: Record<string, 1> } }>;
@@ -13,7 +13,7 @@ const tikMetu = (m: number): IsvezimoDatos => Object.fromEntries(Object.entries(
 const DIENOS = ['', '10–12 val.', '17–19 val.', '10–12 val.', '17–19 val.', '10–13 val.', '10–12 val.'];
 const TALKA: LentosRenginys = { data: '2026-10-04', pavadinimas: 'Rudens talka', nuoroda: '/renginiai/talka/', laikas: '11:00', vieta: 'Prie būstinės' };
 const lenta = (sezonas: boolean, papildomai: Partial<LentosDuomenys> = {}): LentosDuomenys => ({
-  rusys: RUSYS, datos: visos, vanduo: { sezonas, pastaba: 'Sezonas baigtas rugsėjo 14 d.', dienos: DIENOS }, renginiai: [TALKA], ...papildomai,
+  galioja: galiojimas('2026-12-28', visos), rusys: RUSYS, datos: visos, vanduo: { sezonas, pastaba: 'Sezonas baigtas rugsėjo 14 d.', dienos: DIENOS }, renginiai: [TALKA], ...papildomai,
 });
 
 /** Neskaidomi tarpai lyginant prilyginami paprastiems. */
@@ -76,6 +76,17 @@ test('kitų metų grafiko nėra', () => {
   assert.match(be(isvezimoSakinys(d, '2026-12-28')), /^Ketvirtadienį, gruodžio 31 d\./);
   assert.equal(be(isvezimoSakinys(d, '2027-01-01')), 'Vėlesnis grafikas dar nepaskelbtas');
   assert.equal(be(isvezimoSakinys({ ...d, datos: {} }, '2027-01-01')), 'Vėlesnis grafikas dar nepaskelbtas');
+});
+
+test('įrašytų duomenų pakanka nuo kūrimo savaitės iki paskutinio žinomo išvežimo', () => {
+  const kada = (sukurta: string, datos: IsvezimoDatos, dienos: string[]): boolean[] =>
+    dienos.map((x) => pakanka(lenta(false, { datos, galioja: galiojimas(sukurta, datos) }), x));
+  // Paskutinis 2027 m. išvežimas – gruodžio 30 d.; vakarykštė diena – kai lankytojo laikrodis vėluoja
+  assert.deepEqual(kada('2026-12-28', visos, ['2026-12-27', '2026-12-28', '2027-12-30']), [true, true, true]);
+  assert.deepEqual(kada('2026-12-28', visos, ['2026-12-20', '2027-12-31', '2028-02-01']), [false, false, false]);
+  // Kitų metų grafikas dar nepaskelbtas: lenta rodoma ir po paskutinio išvežimo, kol puslapis nesenesnis nei dvi savaitės
+  assert.deepEqual(kada('2027-01-04', tikMetu(2026), ['2027-01-04', '2027-01-18', '2027-01-19']), [true, true, false]);
+  assert.deepEqual(kada('2027-01-04', {}, ['2027-01-18', '2027-01-19']), [true, false]);
 });
 
 test('lentelės stulpeliai: vienodos rūšys sujungiamos, tuščios – ne', () => {

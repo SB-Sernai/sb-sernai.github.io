@@ -1,5 +1,5 @@
-/* Savaitės lenta ir du svarbiausi faktai. Tas pats kodas piešia lentą ir kūrimo metu,
-   ir naršyklėje (jei nuo kūrimo pasikeitė data), todėl vaizdas visada sutampa. */
+/* Savaitės lenta ir du svarbiausi faktai. Lentą piešia lankytojo naršyklė (src/scripts/diena.ts), nes tik ji
+   žino, kuri diena šiandien; kuriant puslapį įrašomi tik duomenys. */
 import {
   DIENOS, MENESIAI_KO, dalys, didzioji, dienaKada, dienosVardas, menesioDiena, pirmadienis,
   pridetiDienu, savaitesDiena, type Iso,
@@ -23,6 +23,8 @@ export interface LentosRenginys {
 }
 
 export interface LentosDuomenys {
+  /** Kurioms dienoms įrašytų duomenų pakanka (žr. galiojimas()). */
+  galioja: { nuo: Iso; iki: Iso };
   rusys: Pick<Rusis, 'id' | 'zymoje'>[];
   datos: IsvezimoDatos;
   vanduo: Vanduo;
@@ -44,6 +46,21 @@ export interface Diena {
 }
 
 export const SEZONAS_BAIGTAS = 'Laistymo sezonas baigtas';
+
+/** Kiek dienų po kūrimo tikima, kad vėlesnio grafiko tikrai nėra. Svetainė perkuriama kas savaitę, o vieną
+    planinį paleidimą „GitHub“ gali ir praleisti. */
+const BE_GRAFIKO_DIENU = 14;
+
+/** Dienos, kurioms užtenka `sukurta` dieną įrašytų duomenų: nuo tos savaitės pradžios (su atsarga, jei lankytojo
+    laikrodis vėluoja) iki paskutinio žinomo išvežimo. */
+export function galiojimas(sukurta: Iso, datos: IsvezimoDatos): LentosDuomenys['galioja'] {
+  const iki = [pridetiDienu(sukurta, BE_GRAFIKO_DIENU), ...Object.values(datos).flat()].sort().at(-1) as Iso;
+  return { nuo: pridetiDienu(sukurta, -7), iki };
+}
+
+/** Ar pagal įrašytus duomenis galima parodyti tos dienos lentą. */
+export const pakanka = ({ galioja }: LentosDuomenys, siandien: Iso): boolean =>
+  pirmadienis(siandien) >= galioja.nuo && siandien <= galioja.iki;
 
 export function savaite(d: LentosDuomenys, siandien: Iso): { dienos: Diena[]; rami: boolean } {
   const pradzia = pirmadienis(siandien);

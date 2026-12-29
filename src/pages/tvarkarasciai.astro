@@ -2,13 +2,15 @@
 import AtliekuLentele from '../components/AtliekuLentele.astro';
 import Lapas from '../components/Lapas.astro';
 import PuslapioAntraste from '../components/PuslapioAntraste.astro';
+import Siandien from '../components/Siandien.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { SIANDIEN } from '../lib/aplinka.ts';
-import { artimiausias, grafikoData, stulpelioPavadinimas, stulpeliai } from '../lib/atliekos.ts';
-import { DIENOS, MENESIAI, didzioji, savaitesDiena } from '../lib/datos.ts';
+import { grafikoData, stulpelioPavadinimas, stulpeliai } from '../lib/atliekos.ts';
+import { DIENOS, MENESIAI, didzioji } from '../lib/datos.ts';
 import { atliekuNustatymai, atliekuRusys, grafikasPatikrintas, vanduo } from '../lib/duomenys.ts';
 import { atliekuGrafikai, lentosDuomenys, type MetuGrafikas } from '../lib/irasai.ts';
-import { isvezimoSakinys, vandensBusena } from '../lib/savaite.ts';
+import { SEZONAS_BAIGTAS } from '../lib/savaite.ts';
+import { tarpai } from '../lib/tekstas.ts';
 
 const rusys = atliekuRusys();
 const { vietove, pastabos, automatinis_atnaujinimas: automatika } = atliekuNustatymai();
@@ -17,10 +19,7 @@ const metai = (await atliekuGrafikai())
   .filter((g) => g.metai === einamieji || g.metai === einamieji + 1)
   .map((g) => ({ ...g, stulpeliai: stulpeliai(g.metai, g.datos, rusys) }));
 const lenta = await lentosDuomenys();
-const kitas = artimiausias(lenta.datos, lenta.rusys, SIANDIEN)?.data ?? null;
 const v = vanduo();
-const busena = vandensBusena(v, SIANDIEN);
-const siandienNr = savaitesDiena(SIANDIEN);
 
 const SALTINIS = 'https://www.gargzdusvara.eu/atlieku-isvezimo-grafikai/';
 const automatinis = metai.some((g) => g.automatinis);
@@ -35,26 +34,25 @@ const lapoSaltinis = (g: MetuGrafikas): string => {
 };
 const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean).join(', ');
 ---
-<Maketas pavadinimas="Tvarkaraščiai" aprasas="Atliekų išvežimo grafikas ir vandens tiekimo laistymui laikas sodininkų bendrijoje „Šernai“, Žiaukų k." lapai>
+<Maketas pavadinimas="Tvarkaraščiai" aprasas="Atliekų išvežimo grafikas ir vandens tiekimo laistymui laikas sodininkų bendrijoje „Šernai“, Žiaukų k." lapai diena>
   <PuslapioAntraste pavadinimas="Tvarkaraščiai" ivadas="Atliekų išvežimo dienos ir vandens tiekimo laistymui laikas." />
 
   <section class="section" aria-label="Atliekų išvežimas">
     <div class="wrap stack">
       {metai.map((g, i) => (
-        <Fragment>
-          <div class="section__head" style={i ? 'margin-top: var(--s-7)' : undefined}>
+        <div class="stack metai" data-metai-iki={i < metai.length - 1 ? g.metai : undefined} data-laukia>
+          <div class="section__head">
             <h2 class="section__title" id={`atliekos-${g.metai}`}>Atliekų išvežimo grafikas {g.metai} m.</h2>
             <button class="btn btn--ghost btn--small no-print js-only" type="button" data-spausdinti={g.metai}>Spausdinti {g.metai} m. grafiką</button>
           </div>
-          {i === 0 && (
-            <div class="status">
-              <span class="status__label">Artimiausias išvežimas</span>
-              <span class="status__value" data-isvezimas>{isvezimoSakinys(lenta, SIANDIEN)}</span>
-            </div>
-          )}
-          <AtliekuLentele metai={g.metai} stulpeliai={g.stulpeliai} siandien={SIANDIEN} kitas={kitas} />
-        </Fragment>
+          <div class="status" data-lenta hidden>
+            <span class="status__label">Artimiausias išvežimas</span>
+            <span class="status__value" data-isvezimas></span>
+          </div>
+          <AtliekuLentele metai={g.metai} stulpeliai={g.stulpeliai} />
+        </div>
       ))}
+      <Siandien lenta={lenta} />
       {!metai.length && (
         <Fragment>
           <div class="section__head"><h2 class="section__title">Atliekų išvežimo grafikas</h2></div>
@@ -74,21 +72,27 @@ const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean
         <h2 class="section__title" id="vanduo">Vandens tiekimas laistymui</h2>
         <button class="btn btn--ghost btn--small no-print js-only" type="button" data-spausdinti="vanduo">Spausdinti vandens grafiką</button>
       </div>
-      <div class:list={['status', v.sezonas ? 'status--water' : 'status--off']}>
-        <span class="status__label" data-vanduo-etikete>{busena.etikete}</span>
-        <span class="status__value" data-vanduo-busena>{busena.reiksme}</span>
+      <div class:list={['status', v.sezonas ? 'status--water' : 'status--off']} data-lenta hidden>
+        <span class="status__label" data-vanduo-etikete></span>
+        <span class="status__value" data-vanduo-busena></span>
       </div>
-      <div class="table-wrap">
+      {!v.sezonas && (
+        <div class="status status--off" data-be-lentos data-laukia>
+          <span class="status__value">{tarpai(v.pastaba || SEZONAS_BAIGTAS)}</span>
+        </div>
+      )}
+      <div class="table-wrap" data-laukia>
         <table class="table table--narrow" data-vanduo-lentele>
           <caption class="visually-hidden">Vandens tiekimo laistymui laikas pagal savaitės dienas</caption>
           <thead><tr><th scope="col">Diena</th><th scope="col">Laikas</th></tr></thead>
           <tbody>
             {DIENOS.map((d, i) => (
-              <tr class:list={{ 'is-now': v.sezonas && i === siandienNr }}><th scope="row">{didzioji(d)}</th><td>{v.dienos[i] || 'Netiekiama'}</td></tr>
+              <tr><th scope="row">{didzioji(d)}</th><td>{v.dienos[i] || 'Netiekiama'}</td></tr>
             ))}
           </tbody>
         </table>
       </div>
+      <Siandien />
       {v.pastabos.length > 0 && <ul class="notes">{v.pastabos.map((p) => <li>{p}</li>)}</ul>}
     </div>
   </section>
@@ -116,5 +120,4 @@ const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean
       <tbody>{DIENOS.map((d, i) => <tr><th scope="row">{didzioji(d)}</th><td>{v.dienos[i] || 'Netiekiama'}</td></tr>)}</tbody>
     </table>
   </Lapas>
-  <script is:inline type="application/json" id="lentos-duomenys" set:html={JSON.stringify(lenta).replace(/</g, '\\u003c')} />
 </Maketas>

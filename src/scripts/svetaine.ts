@@ -1,5 +1,5 @@
-/* Visų puslapių skriptas: meniu, kopijavimas, „Facebook“, spausdinimas, datos patikslinimas. */
-import { atnaujinti } from './diena.ts';
+/* Visų puslapių skriptas: meniu, kopijavimas, „Facebook“, spausdinimas. Kuri diena šiandien – diena.ts. */
+export {};
 
 /* Meniu telefone ------------------------------------------------------------- */
 const mygtukas = document.querySelector<HTMLButtonElement>('.nav-toggle');
@@ -70,8 +70,3 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-spausdinti]'
     window.print();
   });
 }
-
-/* Data ----------------------------------------------------------------------------- */
-atnaujinti();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) atnaujinti(); });
-window.addEventListener('pageshow', (e) => { if (e.persisted) atnaujinti(); });

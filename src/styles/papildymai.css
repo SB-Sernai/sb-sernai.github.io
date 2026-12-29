@@ -6,11 +6,25 @@ html:not(.js) .js-only { display: none !important; }
 html:not(.js) .nav-toggle { display: none; }
 [hidden] { display: none !important; }
 
+/* Kas priklauso nuo šiandienos, nerodoma, kol to nesutvarkė src/scripts/diena.ts – neteisinga diena nesumirga.
+   Be „JavaScript“ ar skriptui neveikiant ši taisyklė negalioja */
+[data-tikslinama] [data-laukia] { display: none !important; }
+
+/* Sakinys vietoj savaitės lentos, kai naršyklė dienos nenustatė */
+.week__be { max-width: var(--eilute); }
+.week__be a { color: #fff; font-weight: 700; }
+
+/* Kiekvienų metų grafikas: „artimiausias išvežimas“ – tik prie pirmo rodomo */
+.metai:not([hidden]) ~ .metai { margin-top: var(--s-7); }
+.metai:not([hidden]) ~ .metai .status { display: none; }
+.metai[hidden] ~ .metai { margin-top: 0; }
+
 /* Skyrius, kuriam priklauso atidarytas straipsnis */
 .site-nav__link[aria-current="true"] { border-bottom-color: var(--medetka); }
 
 /* Fokuso rėmelis ant tamsaus fono */
 .week .week__more a:focus-visible,
+.week .week__be a:focus-visible,
 .site-footer a:focus-visible,
 .lightbox :focus-visible { outline-color: var(--medetka); }
 

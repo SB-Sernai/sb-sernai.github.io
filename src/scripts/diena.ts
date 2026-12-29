@@ -1,60 +1,74 @@
-/* Puslapis perkuriamas kasnakt (atliekų grafikas šaltinyje tikrinamas rečiau). Jei nuo to laiko pasikeitė data (arba kūrimas vėluoja),
-   šis skriptas patikslina viską, kas nuo jos priklauso: savaitės lentą, artimiausią išvežimą,
-   vandenį, lentelių žymėjimą, renginių sąrašus ir svarbaus pranešimo juostą. */
+/* Kuri diena šiandien, nustato lankytojo naršyklė, todėl puslapis teisingas, kad ir kada sukurtas. Čia
+   tvarkoma viskas, kas nuo dienos priklauso: savaitės lenta, artimiausias išvežimas, vanduo, lentelių
+   žymėjimas, renginių sąrašai ir svarbaus pranešimo juosta.
+
+   Skriptas įrašomas į patį HTML (Maketas.astro, src/lib/iterpiamas-skriptas.ts) ir iškviečiamas iškart po
+   kiekvienos nuo dienos priklausančios vietos (Siandien.astro). HTML tos vietos sukuriamos tokios, kokios
+   tinka be „JavaScript“, ir pažymimos data-laukia: kol skriptas jų nesutvarkė, naršyklė jų nerodo
+   (papildymai.css). Neįsikėlus pačiam skriptui, niekas neslepiama. */
 import { siandienLietuvoje, arData, savaitesDiena, type Iso } from '../lib/datos.ts';
 import { artimiausias } from '../lib/atliekos.ts';
 import {
-  isvezimoSakinys, savaite, savaitesHtml, siandienosTekstas, vandensBusena, vanduoSiandien, type LentosDuomenys,
+  isvezimoSakinys, pakanka, savaite, savaitesHtml, siandienosTekstas, vandensBusena, vanduoSiandien, type LentosDuomenys,
 } from '../lib/savaite.ts';
 
 const saknis = document.documentElement;
 const visi = <E extends HTMLElement = HTMLElement>(zyme: string): E[] => [...document.querySelectorAll<E>(zyme)];
 const vienas = (zyme: string): HTMLElement | null => document.querySelector<HTMLElement>(zyme);
-const tekstas = (zyme: string, t: string): void => { for (const e of visi(zyme)) e.textContent = t; };
+const tekstas = (zyme: string, t: string): void => { for (const e of visi(zyme)) if (e.textContent !== t) e.textContent = t; };
+
+/** Kūrimo režime (npm run dev) dieną ir sezoną galima pakeisti adresu: /?diena=2026-07-27&sezonas=taip */
+const bandymas = (vardas: string): string =>
+  (import.meta.env.DEV ? new URLSearchParams(location.search).get(vardas) ?? '' : '');
 
 function duomenys(): LentosDuomenys | null {
-  const e = document.getElementById('lentos-duomenys');
-  return e ? (JSON.parse(e.textContent ?? 'null') as LentosDuomenys | null) : null;
+  const d = JSON.parse(document.getElementById('lentos-duomenys')?.textContent ?? 'null') as LentosDuomenys | null;
+  const sezonas = bandymas('sezonas');
+  if (d && sezonas) d.vanduo.sezonas = sezonas === 'taip';
+  return d;
 }
 
-/** Kurią dieną rodyti. Kūrimo režime (npm run dev) datą galima pakeisti adresu:
-    /?diena=2026-07-27&sezonas=taip */
-function rodomaDiena(d: LentosDuomenys | null): Iso {
-  if (import.meta.env.DEV) {
-    const p = new URLSearchParams(location.search);
-    const sezonas = p.get('sezonas');
-    if (d && sezonas) d.vanduo.sezonas = sezonas === 'taip';
-    const diena = p.get('diena') ?? '';
-    if (arData(diena)) return diena;
-  }
+function rodomaDiena(): Iso {
+  const diena = bandymas('diena');
+  if (arData(diena)) return diena;
   return 'fiksuota' in saknis.dataset ? (saknis.dataset['diena'] ?? '') : siandienLietuvoje();
 }
 
-function lenta(d: LentosDuomenys, siandien: Iso): void {
+/** Savaitės lenta ir žymėjimai. Be duomenų tai dienai (d – null) viskas lieka taip, kaip be „JavaScript“. */
+function lenta(d: LentosDuomenys | null, siandien: Iso): void {
+  for (const e of visi('[data-lenta]')) e.hidden = !d;
+  for (const e of visi('[data-be-lentos]')) e.hidden = d !== null;
+  const kitas = d ? artimiausias(d.datos, d.rusys, siandien)?.data : undefined;
+  for (const tr of visi('[data-menuo]')) tr.classList.toggle('is-now', d !== null && siandien.startsWith(tr.dataset['menuo'] ?? '-'));
+  for (const td of visi('[data-datos]')) {
+    td.classList.toggle('is-next', kitas !== undefined && (td.dataset['datos'] ?? '').split(' ').includes(kitas));
+  }
+  visi('[data-vanduo-lentele] tbody tr').forEach((tr, i) => {
+    tr.classList.toggle('is-now', Boolean(d?.vanduo.sezonas) && i === savaitesDiena(siandien));
+  });
+  if (!d) return;
+
   tekstas('[data-siandien]', siandienosTekstas(siandien));
   tekstas('[data-isvezimas]', isvezimoSakinys(d, siandien));
   tekstas('[data-vanduo]', vanduoSiandien(d.vanduo, siandien));
+  const busena = vandensBusena(d.vanduo, siandien);
+  tekstas('[data-vanduo-etikete]', busena.etikete);
+  tekstas('[data-vanduo-busena]', busena.reiksme);
   const juosta = vienas('[data-savaite]');
   if (juosta) {
     const { dienos, rami } = savaite(d, siandien);
-    juosta.innerHTML = savaitesHtml(dienos);
+    // data-savaite – kurios dienos juosta jau nupiešta
+    if (juosta.dataset['savaite'] !== siandien) juosta.innerHTML = savaitesHtml(dienos);
+    juosta.dataset['savaite'] = siandien;
     juosta.classList.toggle('is-quiet', rami);
     const pastaba = vienas('[data-rami]');
     if (pastaba) pastaba.hidden = !rami;
   }
+}
 
-  const kitas = artimiausias(d.datos, d.rusys, siandien)?.data;
-  for (const tr of visi('[data-menuo]')) tr.classList.toggle('is-now', siandien.startsWith(tr.dataset['menuo'] ?? '-'));
-  for (const td of visi('[data-datos]')) {
-    td.classList.toggle('is-next', kitas !== undefined && (td.dataset['datos'] ?? '').split(' ').includes(kitas));
-  }
-
-  const busena = vandensBusena(d.vanduo, siandien);
-  tekstas('[data-vanduo-etikete]', busena.etikete);
-  tekstas('[data-vanduo-busena]', busena.reiksme);
-  visi('[data-vanduo-lentele] tbody tr').forEach((tr, i) => {
-    tr.classList.toggle('is-now', d.vanduo.sezonas && i === savaitesDiena(siandien));
-  });
+/** Praėjusių metų grafikas neberodomas, jei puslapyje yra ir naujesnis. */
+function metai(siandien: Iso): void {
+  for (const e of visi('[data-metai-iki]')) e.hidden = (e.dataset['metaiIki'] ?? '') < siandien.slice(0, 4);
 }
 
 function renginiai(siandien: Iso): void {
@@ -86,14 +100,30 @@ function svarbu(siandien: Iso): void {
   }
 }
 
-let parodyta = saknis.dataset['diena'] ?? '';
+let rodyta = rodomaDiena();
 
-export function atnaujinti(): void {
-  const d = duomenys();
-  const siandien = rodomaDiena(d);
-  if (siandien === parodyta && !(import.meta.env.DEV && location.search)) return;
-  parodyta = siandien;
-  if (d) lenta(d, siandien);
-  renginiai(siandien);
-  svarbu(siandien);
+/** Sutvarko viską, kas iki šios vietos jau yra puslapyje. Kviečiama kelis kartus, todėl kartojama be pasekmių. */
+export default function tikslinti(): void {
+  rodyta = rodomaDiena();
+  try {
+    metai(rodyta);
+    renginiai(rodyta);
+    svarbu(rodyta);
+    const d = duomenys();
+    lenta(d && pakanka(d, rodyta) ? d : null, rodyta);
+  } catch (e) {
+    console.error(e);
+    lenta(null, rodyta);
+  } finally {
+    for (const e of visi('[data-laukia]')) e.removeAttribute('data-laukia');
+  }
 }
+
+/* Puslapis gali likti atidarytas per vidurnaktį: tikrinama grįžus į skirtuką ir kas minutę */
+const atnaujinti = (): void => { if (rodomaDiena() !== rodyta) tikslinti(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) atnaujinti(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) atnaujinti(); });
+setInterval(atnaujinti, 60_000);
+
+// Tik nuo čia vietos, pažymėtos data-laukia, slepiamos: iki šiol įvykus klaidai, jos lieka matomos
+saknis.dataset['tikslinama'] = '';

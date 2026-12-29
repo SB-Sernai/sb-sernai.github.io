@@ -1,14 +1,15 @@
 ---
 import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
 import RenginioIrasas from '../../components/RenginioIrasas.astro';
+import Siandien from '../../components/Siandien.astro';
 import Maketas from '../../layouts/Maketas.astro';
 import { renginiai } from '../../lib/irasai.ts';
 const { artimiausi, ivyke } = await renginiai();
 ---
-<Maketas pavadinimas="Renginiai" aprasas="Sodininkų bendrijos „Šernai“ talkos, susirinkimai ir šventės: artimiausi ir jau įvykę renginiai.">
+<Maketas pavadinimas="Renginiai" aprasas="Sodininkų bendrijos „Šernai“ talkos, susirinkimai ir šventės: artimiausi ir jau įvykę renginiai." diena>
   <PuslapioAntraste pavadinimas="Renginiai" ivadas="Talkos, susirinkimai ir bendrijos šventės." />
   <section class="section">
-    <div class="wrap split">
+    <div class="wrap split" data-laukia>
       <div>
         <div class="section__head"><h2 class="section__title">Artimiausi</h2></div>
         <ul data-artimiausi>{artimiausi.map((r) => <RenginioIrasas renginys={r} />)}</ul>
@@ -20,5 +21,6 @@ const { artimiausi, ivyke } = await renginiai();
         <p class="empty" data-ivykusiu-nera hidden={ivyke.length > 0}>Įvykusių renginių sąraše dar nėra.</p>
       </div>
     </div>
+    <Siandien />
   </section>
 </Maketas>

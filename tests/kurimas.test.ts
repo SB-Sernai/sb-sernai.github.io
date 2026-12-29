@@ -12,21 +12,36 @@ async function kurti(rusis: 'pilnas' | 'tuscias', aplinka: Record<string, string
   return { isvestis, puslapis: (k) => readFileSync(`.bandymai/${rusis}/${k}index.html`, 'utf8') };
 }
 
+const ATSARGINIS = /Savaitės lenta rodoma įjungus „JavaScript“\. Atliekų išvežimo ir vandens tiekimo grafikai\u00a0– puslapyje <a href="\/tvarkarasciai\/">Tvarkaraščiai<\/a>\./;
+
+/** HTML be skriptų – tai, ką mato lankytojas be „JavaScript“. */
+const beSkriptu = (html: string): string => html.replace(/<script[\s\S]*?<\/script>/g, '');
+
+/** Kuri diena šiandien, sukurtame HTML neturi būti teigiama niekur: puslapis gali būti atidarytas ir po savaitės. */
+function beDienos(puslapis: (k: string) => string): void {
+  assert.match(puslapis(''), ATSARGINIS);
+  for (const k of ['', 'tvarkarasciai/']) {
+    assert.equal(/is-now|is-next|is-today|is-past|aria-current="date"|class="day"|Šiandien,|Rytoj/.exec(beSkriptu(puslapis(k)))?.[0], undefined, k);
+  }
+  for (const z of ['data-siandien', 'data-isvezimas', 'data-vanduo', 'data-savaite']) assert.match(puslapis(''), new RegExp(` ${z}[^>]*></`), z);
+}
+
 test('tuščias turinys: visur rodomos tuščios būsenos', async () => {
   const { isvestis, puslapis } = await kurti('tuscias', { SIANDIEN: '2027-01-18' });
   assert.doesNotMatch(isvestis, /\[WARN\]|\[turinys\]/);
   assert.match(puslapis(''), /Naujienų dar nėra\./);
-  assert.match(puslapis(''), /Vėlesnis grafikas dar nepaskelbtas/);
+  beDienos(puslapis);
   assert.match(puslapis('renginiai/'), /Artimiausių renginių kol kas nenumatyta\./);
   assert.match(puslapis('dokumentai/'), /Dokumentų dar nėra\./);
   assert.match(puslapis('galerija/'), /Nuotraukų dar nėra\./);
-  assert.match(puslapis('tvarkarasciai/'), /Vėlesnis grafikas dar nepaskelbtas/);
-  for (const k of ['', 'kontaktai/', 'tvarkarasciai/']) assert.doesNotMatch(puslapis(k), /undefined|null|NaN|\[object/);
+  assert.match(beSkriptu(puslapis('tvarkarasciai/')), /Vėlesnis grafikas dar nepaskelbtas/);
+  for (const k of ['', 'kontaktai/', 'tvarkarasciai/']) assert.doesNotMatch(beSkriptu(puslapis(k)), /undefined|null|NaN|\[object/);
 });
 
 test('pilnas turinys: klaidingi įrašai praleidžiami su įspėjimu, kiti rodomi', async () => {
   const { isvestis, puslapis } = await kurti('pilnas', { SIANDIEN: '2026-07-27', SEZONAS: 'taip' });
   for (const z of ['be-pavadinimo', 'nera.pdf', 'nera.jpg', 'tuscias', 'puslapiai/kontaktai']) assert.ok(isvestis.includes(z), `turi įspėti: ${z}`);
+  beDienos(puslapis);
   assert.match(puslapis(''), /class="alert"/);
   assert.match(puslapis('naujienos/'), /Puslapis 1 iš 3/);
   assert.match(puslapis('naujienos/'), /tag--fb/);
