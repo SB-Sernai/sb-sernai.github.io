@@ -90,11 +90,13 @@ test('/admin: jungiklis tuo vardu, kuris parašytas priminimų įraše', () => {
   assert.match(APRASAS, /sbsernai\.lt dieną prieš .+\n\nIšjungti priminimus: https:\/\/sbsernai\.lt\/admin\/ → „Atliekų grafiko nustatymai“ → „Siųsti priminimą el\. paštu“\.$/);
 });
 
-test('darbas: 16:50 Lietuvos laiku, tik būtinos teisės', () => {
+test('darbas: 16:50 Lietuvos laiku, tik būtinos teisės; dėl neveiklumo išjungtą vėl įjungia deploy.yml', () => {
   const darbas = skaityti('.github/workflows/priminimas.yml');
   assert.deepEqual(darbas.on.schedule, [{ cron: '50 16 * * *', timezone: 'Europe/Vilnius' }]);
   assert.deepEqual(darbas.permissions, { contents: 'read', issues: 'write' });
   assert.equal(darbas.jobs.priminimas.permissions, undefined);
+  const { savaitinis } = skaityti('.github/workflows/deploy.yml').jobs;
+  assert.match(savaitinis.steps[0].run, /for darbas in naktinis\.yml priminimas\.yml; do/);
 });
 
 /* Pats skriptas, kaip jį paleidžia priminimas.yml ------------------------------------------- */

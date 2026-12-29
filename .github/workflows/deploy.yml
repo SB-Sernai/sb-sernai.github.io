@@ -142,8 +142,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
 
-  # Jei 60 dienų niekas nekeista, „GitHub“ išjungia naktinis.yml. Vos kas nors ką nors
-  # išsaugo, jis čia vėl įjungiamas. Ranka išjungtas darbas neliečiamas
+  # Jei 60 dienų niekas nekeista, „GitHub“ išjungia darbus su planu: naktinis.yml ir priminimas.yml. Vos kas
+  # nors ką nors išsaugo, jie čia vėl įjungiami. Ranka išjungtas darbas neliečiamas
   savaitinis:
     name: Savaitinio darbo patikra
     if: github.event_name == 'push'
@@ -157,12 +157,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          busena=$(gh api "repos/$GH_REPO/actions/workflows/naktinis.yml" --jq .state)
-          echo "Būsena: $busena"
-          if [ "$busena" = disabled_inactivity ]; then
-            gh workflow enable naktinis.yml
-            echo '::notice title=Savaitinis darbas::„GitHub“ buvo jį išjungęs dėl neveiklumo – vėl įjungtas'
-          fi
+          for darbas in naktinis.yml priminimas.yml; do
+            busena=$(gh api "repos/$GH_REPO/actions/workflows/$darbas" --jq .state)
+            echo "$darbas: $busena"
+            if [ "$busena" = disabled_inactivity ]; then
+              gh workflow enable "$darbas"
+              echo "::notice title=Planinis darbas::„GitHub“ buvo išjungęs $darbas dėl neveiklumo – vėl įjungtas"
+            fi
+          done
 
   # Jei grafiko patikra nepavyko, svetainė jau publikuota su turimais duomenimis, o darbas čia pažymimas
   # nepavykusiu – tada „GitHub“ išsiunčia laišką. „failure“ yra tikroji žingsnio baigtis (outcome):

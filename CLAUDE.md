@@ -13,6 +13,7 @@ Statinė „Astro“ svetainė sodininkų bendrijai „Šernai“. Kodo komentar
 | `npm run test:ekranai` | 13 ekranų pločių, „Chromium“ ir „WebKit“; pirmą kartą – `npx playwright install chromium webkit` |
 | `npm run nuorodos` | vidinių nuorodų patikra kataloge `dist/` |
 | `npm run grafikas` | atliekų grafiko importas iš gargzdusvara.eu (kreipiasi į tinklą – be reikalo nepaleisti) |
+| `npm run priminimas` | parodo, kokį priminimą el. paštu šiandien parašytų; nieko nesiunčia. Kita diena – `SIANDIEN=2026-12-30` |
 
 Prieš siunčiant: `npm run build`. Pakeitus kodą ar išvaizdą – dar `npm run check`, `npm test`, `npm run test:ekranai`. `npm run check` nepaleisti kartu su kūrimu: „Astro“ juose naudoja bendrą `.astro/`.
 
@@ -30,11 +31,12 @@ src/pages/admin/  būklės puslapis /admin/bukle/, busena.json, administravimo l
 src/styles/       sernai.css – dizaino etalonas; papildymai.css – tai, ko etalone nėra; sriftai.css
 public/admin/     „Sveltia CMS“ langas, jo nustatymai ir pati CMS (sveltia-cms-<versija>/)
 public/dokumentai/      įkelti PDF
-scripts/          grafiko importas ir sprendimas, ar šį kartą tikrinti; talpos saugiklis; nuorodų patikra
+scripts/          grafiko importas ir sprendimas, ar šį kartą tikrinti; priminimas el. paštu; talpos saugiklis; nuorodų patikra
 tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright“ (diena – pasenęs puslapis, bukle –
                   būklės puslapis ir administravimo langas; cms.ts – pakeisti duomenys jiems)
 tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvotas)
-.github/workflows/  deploy.yml – testai, kūrimas, publikavimas; naktinis.yml – planas
+.github/workflows/  deploy.yml – testai, kūrimas, publikavimas; naktinis.yml – savaitinis planas; priminimas.yml –
+                  kasdienis priminimas apie atliekų išvežimą
 ```
 
 ## Turinio modelis
@@ -86,7 +88,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - `scripts/talpa.mjs` („Ar svetainė telpa“) viršijus ribą darbą baigia klaida ir nepublikuojama; lankytojams lieka ankstesnė versija. Ištrynus albumų ar dokumentų įrašus, kitas išsaugojimas publikuojamas pats. Vien ištrynus failą „Assets“ lange, vietos nepadaugėja: nenaudojami failai ir taip nepublikuojami.
 - Kai baigiasi vieta (≥ 90 %), kūrimas trunka ilgiau nei pusę leisto laiko arba iki domeno pabaigos liko mažiau nei 30 dienų, raudonuoja tik planinis savaitinis darbas, ir tik jau publikavus („Svetainės būklė“). Išsaugojimai dėl to neraudonuoja.
 - `LAIKO_RIBA` turi sutapti su `deploy.yml` darbo „Kūrimas“ `timeout-minutes` (tikrina testas).
-- `/admin/bukle/` ir rodiklis publikavimo būseną sužino iš viešos „GitHub“ API be rakto (60 užklausų per valandą iš vieno adreso), todėl užklausų nedauginti. Naujo šaltinio nesėkmė neturi paslėpti kitų.
+- `/admin/bukle/` ir rodiklis publikavimo būseną sužino iš viešos „GitHub“ API be rakto (60 užklausų per valandą iš vieno adreso), todėl užklausų nedauginti. Būklės puslapiui, kai viskas gerai, jų trys: paskutiniai paleidimai (publikavimas ir priminimai), darbų būsenos (savaitinis ir priminimų), saugyklos dydis. Tą patį atsakymą kelioms eilutėms duoda `imtiKarta()`. Naujo šaltinio nesėkmė neturi paslėpti kitų.
 - Darbų ir žingsnių vardai („Kūrimas“, „Publikavimas“) ir pranešimo antraštė `VIRSYTA_ANTRASTE` skaitomi per API (`src/lib/github.ts`) – keičiant pataisyti ir ten.
 - Saugiklį išbandyti: „Savaitinis atnaujinimas“ → „Run workflow“ → „talpa viršyta“ (į grafiko šaltinį nesikreipiama), po to paleisti dar kartą su „ne“.
 
@@ -106,6 +108,18 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Tipas `plastikas_popietius` šaltinyje parašytas su klaida – taip ir siunčiama.
 - Šaltinio neapkrauti: 4 užklausos per patikrą, tik `vietove` iš nustatymų. Testai naudoja įrašytus atsakymus (`tests/pavyzdziai/`).
 - Išjungus „Atnaujinti automatiškai“, grafikas pildomas ranka per `/admin`.
+
+## Priminimas el. paštu
+
+- `priminimas.yml` kasdien 16:50 Lietuvos laiku paleidžia `scripts/priminimas.mjs`. Jei rytoj išvežimas, jis parašo komentarą priminimų įraše („Issue“), o „GitHub“ apie jį praneša laišku. Pašto paslaugos, slaptažodžių ir papildomų raktų nėra – užtenka darbo rakto su `issues: write`.
+- Kada ir ką rašyti – `src/lib/priminimas.ts`. Grafiką ir nustatymus skaito `priminimoDuomenys()` tomis pačiomis schemomis kaip svetainė. Skirtumas vienas: neperskaitytas failas čia – klaida (raudonas darbas), o kuriant svetainę – tik įspėjimas.
+- Laiškas ateina ne todėl, kad savininkas stebi repozitoriją (jis nestebi), o todėl, kad komentare paminėtas (`@…`) ir yra įrašo vykdytojas. Paminėjimo iš teksto neišimti. Adresas – paskyros savininko „GitHub“ pranešimų nustatymuose. Tema – „Issue“ pavadinimas; jį pakeitus `priminimas.ts`, esamas įrašas nepasikeičia.
+- Įrašas vienas ir ilgalaikis, randamas pagal žymą `priminimas`; uždarius įrašą arba nuėmus žymą, kitą kartą sukuriamas naujas. Jis užrakintas, kad pašaliniai negalėtų rašyti laiškų valdybai; darbo raktas užrakintame įraše komentuoti gali (išbandyta 2026-12-29).
+- Įrašo ieškoma GraphQL užklausa: REST sąraše ką tik sukurtas įrašas atsirado tik po 4–6 s.
+- Antro laiško apie tą patį išvežimą nėra: komentare yra nematoma žyma `<!-- priminimas:2026-12-31 -->`, o darbai vykdomi po vieną (`concurrency`). Todėl nepavykusį darbą galima drąsiai paleisti iš naujo. Savaime jis nekartojamas.
+- Tekstai ir jungiklis – „Atliekų grafiko nustatymai“: `priminimas` (sakinys, kas darytina; tas pats kaip svetainėje) ir `priminimas_el_pastu` (jei lauko nėra – įjungta).
+- Bandyti: „Priminimas apie atliekų išvežimą“ → „Run workflow“. „tik parodyti“ – tekstas darbo santraukoje, laiško nėra; „bandymo laiškas“ – tikras laiškas valdybai apie artimiausią išvežimą, tikro priminimo jis neužkerta. Be reikalo nesiųsti.
+- „GitHub“ planinį darbą pradeda vėliau, nei nurodyta, o kartais praleidžia. Rytojus skaičiuojamas nuo tikrosios paleidimo valandos.
 
 ## Išvaizda
 
@@ -145,7 +159,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 - `deploy.yml` – `push` į `main`, rankinis paleidimas ir iškvietimas iš `naktinis.yml`. Eiga: testai → (jei reikia) atliekų grafikas → kūrimas → ar telpa → publikavimas → (nepavykus grafiko patikrai, o planiniame darbe – ir kai reikia dėmesio būklei) pažymėjimas nepavykusiu.
 - `naktinis.yml` („Savaitinis atnaujinimas“) – pirmadienį 00:10 Lietuvos laiku (`timezone: Europe/Vilnius`) iškviečia `deploy.yml`: grafiko patikra → kūrimas → publikavimas. Failo vardas likęs iš tada, kai darbas buvo vykdomas kasnakt; jo nekeisti, nes „Actions“ sąraše atsirastų naujas darbas, o senasis liktų. Iškviestas darbas mato iškvietėjo įvykį – `schedule`, ne `workflow_call`.
-- Laišką apie nepavykusį planinį darbą gauna tas, kas paskutinis keitė `cron` eilutę arba vėl įjungė išjungtą darbą. Todėl po to, kai `naktinis.yml` įjungia „Savaitinio darbo patikra“ (tai daro „github-actions“, ne žmogus), jį verta ranka išjungti ir įjungti prisijungus kaip SB-Sernai.
-- `schedule` į `deploy.yml` nekelti. Po 60 dienų be veiklos „GitHub“ viešoje repozitorijoje išjungia visą darbą, kuriame yra `schedule`, tad po ramios žiemos nebeveiktų ir publikavimas išsaugojus. Išjungtą `naktinis.yml` po pirmo siuntimo vėl įjungia `deploy.yml` darbas „Savaitinio darbo patikra“.
+- Laišką apie nepavykusį planinį darbą gauna tas, kas paskutinis keitė `cron` eilutę arba vėl įjungė išjungtą darbą. Todėl po to, kai `naktinis.yml` ar `priminimas.yml` įjungia „Savaitinio darbo patikra“ (tai daro „github-actions“, ne žmogus), jį verta ranka išjungti ir įjungti prisijungus kaip SB-Sernai. Patiems priminimams tai įtakos neturi.
+- `schedule` į `deploy.yml` nekelti. Po 60 dienų be veiklos „GitHub“ viešoje repozitorijoje išjungia visą darbą, kuriame yra `schedule`, tad po ramios žiemos nebeveiktų ir publikavimas išsaugojus. Išjungtus `naktinis.yml` ir `priminimas.yml` po pirmo siuntimo vėl įjungia `deploy.yml` darbas „Savaitinio darbo patikra“. Naują darbą su `schedule` įrašyti ir ten.
 - `queue: max` reikalingas: be jo laukiantis darbas atšaukiamas atsiradus naujesniam, ir prašymas patikrinti grafiką dingtų.
 - Siunčiama tik į `main`, niekada `--force`, prieš tai – `git pull --rebase`, nes turinį gali būti pakeitęs administratorius.
