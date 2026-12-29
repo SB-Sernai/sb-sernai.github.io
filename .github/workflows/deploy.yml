@@ -161,6 +161,7 @@ jobs:
           SARASAS: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/naktinis.yml
         run: |
           kitas=$(TZ=Europe/Vilnius date -d 'next monday' +%F)
+          if [ "$PUBLIKAVIMAS" = success ]; then busena='Svetainė publikuota su turimais grafiko duomenimis.'; else busena='Svetainė nepublikuota: nepavyko ir kūrimas ar publikavimas, joje liko ankstesnė versija.'; fi
           {
             echo '## Atliekų grafiko patikra nepavyko'
             echo
@@ -170,7 +171,7 @@ jobs:
             if [ "$IMPORTAS" = failure ]; then echo "${KLAIDOS:-- importo skriptas nutrūko, priežastis – darbo „Kūrimas“ žurnale}"; fi
             if [ "$IRASYMAS" = failure ]; then echo '- atnaujinto grafiko nepavyko įrašyti į repozitoriją, todėl kitą naktį svetainėje vėl bus ankstesnis'; fi
             echo
-            if [ "$PUBLIKAVIMAS" = success ]; then echo '**Svetainė publikuota** su turimais grafiko duomenimis.'; else echo '**Svetainė nepublikuota:** nepavyko ir kūrimas ar publikavimas. Joje liko ankstesnė versija.'; fi
+            echo "$busena"
             echo
             echo "**Kitas bandymas** – naktį iš sekmadienio į pirmadienį ($kitas). Iki tol pati patikra nekartojama."
             echo
@@ -180,5 +181,6 @@ jobs:
             echo "- Arba čia, „GitHub“: [Naktinis atnaujinimas]($SARASAS) → „Run workflow“."
             echo '- Pats šaltinis: <https://www.gargzdusvara.eu/atlieku-isvezimo-grafikai/>. Jei jis veikia, o patikra vis tiek nepavyksta, grafiką galima tvarkyti patiems: nustatymuose išjungti „Atnaujinti automatiškai“ ir pataisyti skiltyje „Metų grafikai“.'
           } >> "$GITHUB_STEP_SUMMARY"
-          echo '::error title=Atliekų grafiko patikra nepavyko::Kas nepavyko, kada kitas bandymas ir kaip patikrinti ranka, parašyta šio puslapio santraukoje'
+          # Santrauką „GitHub“ rodo tik prisijungus, o šį pranešimą – visiems
+          echo "::error title=Atliekų grafiko patikra nepavyko::$busena Kitas bandymas – $kitas. Priežastis ir kaip patikrinti ranka – šio puslapio santraukoje (matoma prisijungus)"
           exit 1
