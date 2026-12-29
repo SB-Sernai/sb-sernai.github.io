@@ -89,6 +89,7 @@ export default defineConfig({
       iterpiamasSkriptas('virtual:diena', new URL('./src/scripts/diena.ts', import.meta.url), 'sbDiena', NARSYKLES),
       // Administravimo langui (src/pages/admin/[skriptas].js.ts)
       iterpiamasSkriptas('virtual:rodiklis', new URL('./src/scripts/rodiklis.ts', import.meta.url), 'sbRodiklis', NARSYKLES),
+      iterpiamasSkriptas('virtual:ikelimai', new URL('./src/scripts/ikelimai.ts', import.meta.url), 'sbIkelimai', NARSYKLES),
     ],
   },
 });
