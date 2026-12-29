@@ -62,6 +62,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
   2. iškart po jos dėti `<Siandien />` (pirmajai lentos daliai – `<Siandien lenta={lenta} />` su duomenimis);
   3. `<Maketas diena>`;
   4. sutvarkyti ją `diena.ts` funkcijoje `tikslinti()`, skaičiavimus laikant `src/lib/savaite.ts`, `datos.ts`, `atliekos.ts`.
+- Švenčių dienos – `src/lib/sventes.ts` (Darbo kodekso 123 str. 1 d.); pasikeitus įstatymui, taisoma tik ten. Velykos, Motinos ir Tėvo diena skaičiuojamos. Rodomos tik savaitės lentoje: šventės ir sekmadienio skaičius raudonas (`is-holiday`), šventės pavadinimas – pirma langelio eilutė. Ar savaitė rami, nuo švenčių nepriklauso. Tuščios dienos langelyje sąrašo nėra.
 - `data-lenta` – rodoma tik nustačius dieną, `data-be-lentos` – tik nenustačius. Jei skriptas neveikia arba įrašytų duomenų šiandienai nebepakanka (`pakanka()`), pagrindiniame puslapyje rodomas atsarginis sakinys, o Tvarkaraščiai – be žymėjimo.
 - Paprasto Astro `<script>` tam nenaudoti: „Astro“ jį paverčia `type="module"`, o toks vykdomas tik perskaičius visą puslapį.
 - Kitą dieną pasižiūrėti galima taip: kūrimo režime `/?diena=2026-07-27&sezonas=taip`; kuriant – aplinkos kintamieji `SIANDIEN=2026-07-27 SEZONAS=taip` (tada diena užfiksuojama ir naršyklėje).

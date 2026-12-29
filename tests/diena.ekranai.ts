@@ -5,6 +5,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type Page } from '@playwright/test';
+import type { LentosDuomenys } from '../src/lib/savaite.ts';
 
 interface Vaizdas {
   /** Pagrindinis puslapis. */
@@ -274,12 +275,13 @@ test.describe('be JavaScript', () => {
 
 /* Išdėstymas ir atidarytas puslapis -------------------------------------------------------------------------- */
 
-for (const [width, height] of [[390, 844], [820, 1180], [1280, 800]] as const) {
+for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1280, 800]] as const) {
   test(`pasenęs puslapis nešokinėja: ${width} px`, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'layout-shift matuoja tik „Chromium“');
     await page.setViewportSize({ width, height });
-    await nustatytiDiena(page, '2027-01-02');
-    for (const p of ['/', '/tvarkarasciai/', '/renginiai/']) {
+    // Abi savaitės su šventėmis: Naujieji metai ir Kalėdos
+    for (const [diena, p] of [['2027-01-02', '/'], ['2027-12-23', '/'], ['2027-01-02', '/tvarkarasciai/'], ['2027-01-02', '/renginiai/']] as const) {
+      await nustatytiDiena(page, diena);
       await page.goto(`${adresas}${p}`);
       await page.evaluate(() => document.fonts.ready);
       const cls = await page.evaluate(() => new Promise<number>((r) => {
@@ -287,8 +289,123 @@ for (const [width, height] of [[390, 844], [820, 1180], [1280, 800]] as const) {
           .observe({ type: 'layout-shift', buffered: true });
         setTimeout(() => { r(0); }, 500);
       }));
-      expect.soft(cls, p).toBe(0);
+      expect.soft(cls, `${p} ${diena}`).toBe(0);
     }
+  });
+}
+
+/* Šventės ir sekmadieniai lentoje ----------------------------------------------------------------------------- */
+
+const RAUDONA = 'rgb(180, 35, 24)';
+
+for (const [diena, raudoni, sventes] of [
+  ['2026-08-06', ['9'], []],
+  ['2026-12-29', ['1', '3'], ['Naujieji metai']],
+  ['2027-01-01', ['1', '3'], ['Naujieji metai']],
+  ['2027-12-25', ['24', '25', '26'], ['Kūčios', 'Kalėdos', 'Antroji Kalėdų diena']],
+] as const) {
+  test(`sukurta 2026-07-27, atidaryta ${diena}: raudoni skaičiai ir šventės`, async ({ page }) => {
+    await nustatytiDiena(page, diena);
+    await page.goto(`${adresas}/`);
+    await expect(page.locator('.day')).toHaveCount(7);
+    const skaiciai = await page.locator('.day__num').evaluateAll((e, r) => e.filter((x) => getComputedStyle(x).color === r).map((x) => x.textContent), RAUDONA);
+    expect(skaiciai).toEqual(raudoni);
+    await expect(page.locator('.day__holiday')).toHaveText([...sventes]);
+    await expect(page.locator('.day__holiday a, .day__holiday i')).toHaveCount(0);
+  });
+}
+
+/** Papildo į HTML įrašytus lentos duomenis. */
+const suDuomenimis = (f: (d: LentosDuomenys) => void) => (html: string): string =>
+  html.replace(/(id="lentos-duomenys">)(.*?)(<\/script>)/s, (_, pradzia: string, json: string, galas: string) => {
+    const d = JSON.parse(json) as LentosDuomenys;
+    f(d);
+    return pradzia + JSON.stringify(d) + galas;
+  });
+
+/** Kiekvienos dienos langelio tekstai: ar neišlenda iš langelio ir ar nepersidengia; ko langelyje neturi būti.
+    @param parasteje – kiek taškų tekstas gali įeiti į langelio paraštę */
+const langeliai = (page: Page, parasteje: number): Promise<string[]> => page.evaluate((leista) => {
+  const blogai: string[] = [];
+  for (const l of document.querySelectorAll<HTMLElement>('.day')) {
+    const s = getComputedStyle(l);
+    const r = l.getBoundingClientRect();
+    const [kaire, desine] = [r.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft), r.right - parseFloat(s.paddingRight) + leista];
+    const kuri = l.querySelector('.day__num')?.textContent ?? '';
+    const dalys = [...l.querySelectorAll('.day__name, .day__num, .day__flag, .day__month, .day__items > li')].filter((e) => e.checkVisibility());
+    // Plotis – pačių raidžių, aukštis – elemento: šrifto dėžutė aukštesnė už eilutę
+    const plotai = dalys.map((e) => {
+      const t: DOMRect[] = [];
+      const tekstai = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      while (tekstai.nextNode()) {
+        const sritis = document.createRange();
+        sritis.selectNodeContents(tekstai.currentNode);
+        t.push(...[...sritis.getClientRects()].filter((x) => x.width > 0));
+      }
+      const { top, bottom } = e.getBoundingClientRect();
+      return { e, kaire: Math.min(...t.map((x) => x.left)), desine: Math.max(...t.map((x) => x.right)), virsus: top, apacia: bottom };
+    });
+    for (const [i, a] of plotai.entries()) {
+      if (a.kaire < kaire - 0.5 || a.desine > desine + 0.5 || a.virsus < r.top || a.apacia > r.bottom) blogai.push(`${kuri}: išlenda „${a.e.textContent}“`);
+      for (const b of plotai.slice(i + 1)) {
+        if (Math.min(a.desine, b.desine) - Math.max(a.kaire, b.kaire) > 0.5 && Math.min(a.apacia, b.apacia) - Math.max(a.virsus, b.virsus) > 0.5) blogai.push(`${kuri}: persidengia „${a.e.textContent}“ ir „${b.e.textContent}“`);
+      }
+    }
+    if (/nenumatyta/i.test(l.textContent ?? '')) blogai.push(`${kuri}: „Nieko nenumatyta“`);
+    if (l.querySelector('ul:empty, li:empty')) blogai.push(`${kuri}: tuščias sąrašas`);
+    if (l.querySelector('.day__flag') && l.querySelector('.day__month')) blogai.push(`${kuri}: „Šiandien“ kartu su mėnesiu`);
+  }
+  return blogai;
+}, parasteje);
+
+/** Kaip skaitomas raudonas tekstas: kontrastas su langelio fonu, įskaitant priblankinimą. */
+const kontrastai = (page: Page): Promise<number[]> => page.evaluate(() => {
+  const rgb = (t: string): number[] => (t.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  const sviesumas = (c: number[]): number => c.map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((n, x, i) => n + x * [0.2126, 0.7152, 0.0722][i]!, 0);
+  return [...document.querySelectorAll('.is-holiday .day__num, .day__holiday')].map((e) => {
+    const s = getComputedStyle(e);
+    const fonas = rgb(getComputedStyle(e.closest('.day')!).backgroundColor);
+    const [a, b] = [sviesumas(rgb(s.color).map((x, i) => x * Number(s.opacity) + fonas[i]! * (1 - Number(s.opacity)))), sviesumas(fonas)];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+});
+
+const SUSIRINKIMAS = { pavadinimas: 'Visuotinis bendrijos narių susirinkimas', nuoroda: '/renginiai/', laikas: '18:00', vieta: 'Bendrijos namelis' };
+const SVENTES_LANGELIS = '.day:has(.day__holiday)';
+
+for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1024, 768], [1280, 800]] as const) {
+  test(`šventė, atliekos ir renginys tame pačiame langelyje: ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const rodyti = async (diena: string, f: (d: LentosDuomenys) => void): Promise<void> => {
+      keisti = suDuomenimis(f);
+      await nustatytiDiena(page, diena);
+      await page.goto(`${adresas}/`);
+      await page.evaluate(() => document.fonts.ready);
+      // Planšetėje gulsčiai „Komunalinės“ su žymekliu kiek platesnis už langelio vidų, bet krašto nesiekia
+      expect.soft(await langeliai(page, width === 1024 ? 10 : 0), diena).toEqual([]);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), diena).toBe(0);
+      for (const k of await kontrastai(page)) expect.soft(k, `kontrastas ${diena}`).toBeGreaterThanOrEqual(4.5);
+    };
+    const renginys = (data: string) => (d: LentosDuomenys): void => { d.renginiai.push({ ...SUSIRINKIMAS, data }); };
+
+    // Ilgiausias šventės pavadinimas, dvi atliekų rūšys (kovo 11 d. grafike tikrai yra), vanduo ir renginys; ir šiandien, ir vakar
+    for (const diena of ['2027-03-08', '2027-03-11', '2027-03-12']) {
+      await rodyti(diena, renginys('2027-03-11'));
+      const l = page.locator(SVENTES_LANGELIS);
+      await expect(l.locator('.day__items > li')).toHaveText(['Nepriklausomybės atkūrimo diena'.replace('klausomy', 'klau\u00adso\u00admy'), /^Vanduo/, /^Komunalinės/, /^Plastikas/, /^Visuotinis bendrijos narių susirinkimas\s*18:00, Bendrijos namelis$/]);
+      for (const li of await l.locator('.day__items > li').all()) await expect(li).toBeVisible();
+      // Šventė – pirma eilutė, viena visame plotyje
+      const [svente, kita] = [await l.locator('.day__holiday').boundingBox(), await l.locator('.day__items > li').nth(1).boundingBox()];
+      expect(svente!.y + svente!.height).toBeLessThanOrEqual(kita!.y);
+    }
+    await rodyti('2027-01-01', (d) => { d.vanduo.sezonas = false; renginys('2027-01-01')(d); });
+    await expect(page.locator('.is-today .day__items > li')).toHaveCount(2);
+    await rodyti('2027-06-24', (d) => { d.vanduo.sezonas = false; });
+    await expect(page.locator('.is-today .day__items > li')).toHaveText(['Rasos ir Joninės', /^Stiklas/]);
+    // Įprasta savaitė su tuščiomis dienomis, dvi šventės tą pačią dieną, mėnesio pirmoji ir pirmadienis
+    for (const diena of ['2027-01-06', '2026-12-28', '2027-02-01', '2027-12-23']) await rodyti(diena, (d) => { d.vanduo.sezonas = false; });
+    await rodyti('2033-04-28', (d) => { d.vanduo.sezonas = false; d.galioja.iki = '2034-01-01'; });
+    await expect(page.locator('.day__holiday')).toHaveText(['Tarptautinė darbo diena', 'Motinos diena']);
   });
 }
 

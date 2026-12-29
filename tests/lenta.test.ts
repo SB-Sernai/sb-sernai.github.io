@@ -67,7 +67,9 @@ test('2027-01-18 – rami savaitė, artimiausias išvežimas randamas vėliau', 
   const d = lenta(false);
   const { dienos, rami } = savaite(d, '2027-01-18');
   assert.equal(rami, true);
-  assert.equal(savaitesHtml(dienos).match(/Nieko nenumatyta/g)?.length, 7);
+  // Tuščios dienos langelyje – tik savaitės diena ir skaičius, be tuščio sąrašo
+  assert.equal(savaitesHtml(dienos).match(/<li class="day/g)?.length, 7);
+  assert.doesNotMatch(savaitesHtml(dienos), /Nieko nenumatyta|<ul/);
   assert.equal(be(isvezimoSakinys(d, '2027-01-18')), 'Ketvirtadienį, sausio 28 d. – komunalinės atliekos, plastikas ir popierius');
 });
 

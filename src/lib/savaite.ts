@@ -5,6 +5,7 @@ import {
   pridetiDienu, savaitesDiena, type Iso,
 } from './datos.ts';
 import { artimiausioSakinys, isvezimai, type IsvezimoDatos, type Rusis } from './atliekos.ts';
+import { sventes } from './sventes.ts';
 import { html, tarpai } from './tekstas.ts';
 
 export interface Vanduo {
@@ -39,6 +40,10 @@ export interface Diena {
   praejusi: boolean;
   /** Mėnesio pavadinimas – pirmoje dienoje ir prasidėjus naujam mėnesiui. */
   menuo: string | null;
+  /** Tos dienos švenčių pavadinimai. */
+  sventes: string[];
+  /** Sekmadienis arba šventė – skaičius raudonas, kaip kalendoriuje. */
+  raudona: boolean;
   /** null – ne sezonas; tuščias tekstas – tą dieną netiekiama. */
   vanduo: string | null;
   atliekos: Pick<Rusis, 'id' | 'zymoje'>[];
@@ -67,6 +72,7 @@ export function savaite(d: LentosDuomenys, siandien: Iso): { dienos: Diena[]; ra
   const dienos = DIENOS.map((vardas, i): Diena => {
     const data = pridetiDienu(pradzia, i);
     const { menuo, diena } = dalys(data);
+    const svente = sventes(data);
     return {
       data,
       vardas,
@@ -74,11 +80,14 @@ export function savaite(d: LentosDuomenys, siandien: Iso): { dienos: Diena[]; ra
       siandien: data === siandien,
       praejusi: data < siandien,
       menuo: i === 0 || diena === 1 ? (MENESIAI_KO[menuo - 1] as string) : null,
+      sventes: svente,
+      raudona: i === 6 || svente.length > 0,
       vanduo: d.vanduo.sezonas ? (d.vanduo.dienos[i] ?? '') : null,
       atliekos: isvezimai(d.datos, d.rusys, data),
       renginiai: d.renginiai.filter((r) => r.data === data),
     };
   });
+  // Šventė – nei išvežimas, nei renginys, todėl ramios savaitės nekeičia
   const rami = dienos.every((x) => x.vanduo === null && !x.atliekos.length && !x.renginiai.length);
   return { dienos, rami };
 }
@@ -105,10 +114,10 @@ export const isvezimoSakinys = (d: LentosDuomenys, siandien: Iso): string =>
   artimiausioSakinys(d.datos, d.rusys, siandien);
 
 function dienosHtml(d: Diena): string {
-  const klases = ['day', d.siandien && 'is-today', d.praejusi && 'is-past'].filter(Boolean).join(' ');
+  const klases = ['day', d.siandien && 'is-today', d.praejusi && 'is-past', d.raudona && 'is-holiday'].filter(Boolean).join(' ');
   const zyma = d.siandien ? '<span class="day__flag">Šiandien</span>'
     : d.menuo ? `<span class="day__month">${d.menuo} mėn.</span>` : '';
-  const irasai: string[] = [];
+  const irasai = d.sventes.map((s) => `<li class="day__holiday">${html(s)}</li>`);
   if (d.vanduo !== null) {
     irasai.push(`<li class="chip ${d.vanduo ? 'chip--water' : 'chip--nowater'}"><i class="chip__dot" aria-hidden="true"></i>`
       + `<span class="chip__text"><span>Vanduo</span> <span class="chip__value">${html(d.vanduo || 'netiekiamas')}</span></span></li>`);
@@ -120,10 +129,9 @@ function dienosHtml(d: Diena): string {
     const kada = [r.laikas, r.vieta].filter((x): x is string => Boolean(x)).join(', ');
     irasai.push(`<li class="chip chip--event"><a href="${html(r.nuoroda)}">${html(r.pavadinimas)}</a>${kada ? `<small>${html(kada)}</small>` : ''}</li>`);
   }
-  if (!irasai.length) irasai.push('<li class="day__empty">Nieko nenumatyta</li>');
   return `<li class="${klases}"${d.siandien ? ' aria-current="date"' : ''}><div class="day__head">`
     + `<span class="day__name">${d.vardas}</span> <span class="day__num">${d.numeris}</span> ${zyma}</div>`
-    + `<ul class="day__items">${irasai.join('')}</ul></li>`;
+    + (irasai.length ? `<ul class="day__items">${irasai.join('')}</ul>` : '') + '</li>';
 }
 
 export function savaitesHtml(dienos: readonly Diena[]): string {
