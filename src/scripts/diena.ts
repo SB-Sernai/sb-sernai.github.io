@@ -6,32 +6,22 @@
    kiekvienos nuo dienos priklausančios vietos (Siandien.astro). HTML tos vietos sukuriamos tokios, kokios
    tinka be „JavaScript“, ir pažymimos data-laukia: kol skriptas jų nesutvarkė, naršyklė jų nerodo
    (papildymai.css). Neįsikėlus pačiam skriptui, niekas neslepiama. */
-import { siandienLietuvoje, arData, savaitesDiena, type Iso } from '../lib/datos.ts';
+import { savaitesDiena, type Iso } from '../lib/datos.ts';
 import { artimiausias } from '../lib/atliekos.ts';
 import {
   isvezimoSakinys, pakanka, savaite, savaitesHtml, siandienosTekstas, vandensBusena, vanduoSiandien, type LentosDuomenys,
 } from '../lib/savaite.ts';
+import { bandymas, rodomaDiena } from './siandien.ts';
 
-const saknis = document.documentElement;
 const visi = <E extends HTMLElement = HTMLElement>(zyme: string): E[] => [...document.querySelectorAll<E>(zyme)];
 const vienas = (zyme: string): HTMLElement | null => document.querySelector<HTMLElement>(zyme);
 const tekstas = (zyme: string, t: string): void => { for (const e of visi(zyme)) if (e.textContent !== t) e.textContent = t; };
-
-/** Kūrimo režime (npm run dev) dieną ir sezoną galima pakeisti adresu: /?diena=2026-07-27&sezonas=taip */
-const bandymas = (vardas: string): string =>
-  (import.meta.env.DEV ? new URLSearchParams(location.search).get(vardas) ?? '' : '');
 
 function duomenys(): LentosDuomenys | null {
   const d = JSON.parse(document.getElementById('lentos-duomenys')?.textContent ?? 'null') as LentosDuomenys | null;
   const sezonas = bandymas('sezonas');
   if (d && sezonas) d.vanduo.sezonas = sezonas === 'taip';
   return d;
-}
-
-function rodomaDiena(): Iso {
-  const diena = bandymas('diena');
-  if (arData(diena)) return diena;
-  return 'fiksuota' in saknis.dataset ? (saknis.dataset['diena'] ?? '') : siandienLietuvoje();
 }
 
 /** Savaitės lenta ir žymėjimai. Be duomenų tai dienai (d – null) viskas lieka taip, kaip be „JavaScript“. */
@@ -126,4 +116,4 @@ window.addEventListener('pageshow', (e) => { if (e.persisted) atnaujinti(); });
 setInterval(atnaujinti, 60_000);
 
 // Tik nuo čia vietos, pažymėtos data-laukia, slepiamos: iki šiol įvykus klaidai, jos lieka matomos
-saknis.dataset['tikslinama'] = '';
+document.documentElement.dataset['tikslinama'] = '';

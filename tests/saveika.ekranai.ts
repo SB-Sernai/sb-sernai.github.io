@@ -145,6 +145,20 @@ test.describe('be JavaScript', () => {
   });
 });
 
+test('metai poraštėje – lankytojo, o ne kūrimo dienos', async ({ page, browser, baseURL }) => {
+  await page.route(/\/kontaktai\/$/, async (r) => {
+    const a = await r.fetch();
+    await r.fulfill({ response: a, body: (await a.text()).replace(/ data-fiksuota(="")?/, '') });
+  });
+  await page.clock.setFixedTime(new Date('2026-12-31T22:30:00Z')); // Lietuvoje – jau sausio 1-oji
+  await page.goto('/kontaktai/');
+  await expect(page.locator('.site-footer__base')).toContainText('© 2027 Sodininkų bendrija „Šernai“');
+  const be = await (await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' })).newPage();
+  await be.goto('/kontaktai/');
+  await expect(be.locator('.site-footer__base')).toContainText('© 2026 Sodininkų bendrija „Šernai“');
+  await be.context().close();
+});
+
 test('pasikeitus datai naršyklė patikslina puslapį', async ({ page }) => {
   // Kūrimo diena – 2026-07-27, o lankytojas atsiverčia 2026-08-02 (laikrodis – kitoje laiko juostoje)
   await page.route(/\/(?:|tvarkarasciai\/|renginiai\/)$/, async (r) => {

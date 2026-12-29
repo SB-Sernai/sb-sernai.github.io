@@ -65,7 +65,8 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - `data-lenta` – rodoma tik nustačius dieną, `data-be-lentos` – tik nenustačius. Jei skriptas neveikia arba įrašytų duomenų šiandienai nebepakanka (`pakanka()`), pagrindiniame puslapyje rodomas atsarginis sakinys, o Tvarkaraščiai – be žymėjimo.
 - Paprasto Astro `<script>` tam nenaudoti: „Astro“ jį paverčia `type="module"`, o toks vykdomas tik perskaičius visą puslapį.
 - Kitą dieną pasižiūrėti galima taip: kūrimo režime `/?diena=2026-07-27&sezonas=taip`; kuriant – aplinkos kintamieji `SIANDIEN=2026-07-27 SEZONAS=taip` (tada diena užfiksuojama ir naršyklėje).
-- Iki kito kūrimo nepasikeičia tik smulkmenos, kurios dienos neteigia: metai poraštėje ir metai prie praėjusių metų renginių.
+- Metus poraštėje pataiso `svetaine.ts`, nes ji yra visuose puslapiuose, o `diena.ts` – tik kai kuriuose. Rodoma diena abiem – iš `src/scripts/siandien.ts`.
+- Iki kito kūrimo nepasikeičia tik metai prie praėjusių metų renginių – jie dienos neteigia.
 
 ## Nuotraukos
 

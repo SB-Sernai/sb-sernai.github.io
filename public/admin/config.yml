@@ -201,7 +201,7 @@ collection_groups:
         format: yaml
         identifier_field: metai
         slug: { template: '{{fields.metai}}', editable: false }
-        summary: '{{metai}} m.'
+        summary: '{{slug}} m.' # {{metai}} CMS rašytų su skyrikliu: 2,027
         fields:
           - { name: metai, label: Metai, widget: number, value_type: int, min: 2020, max: 2100, unique: true, hint: "Pavyzdžiui, 2027." }
           - name: menesiai

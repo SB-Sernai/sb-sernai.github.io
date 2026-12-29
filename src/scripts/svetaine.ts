@@ -1,5 +1,10 @@
-/* Visų puslapių skriptas: meniu, kopijavimas, „Facebook“, spausdinimas. Kuri diena šiandien – diena.ts. */
-export {};
+/* Visų puslapių skriptas: metai poraštėje, meniu, kopijavimas, „Facebook“, spausdinimas. Visa kita, kas
+   priklauso nuo dienos, – diena.ts. */
+import { rodomaDiena } from './siandien.ts';
+
+/* Metai poraštėje – lankytojo, o ne kūrimo dienos: per metų sandūrą svetainė gali būti seniai nekurta -- */
+const metai = document.querySelector('[data-metai]');
+if (metai) metai.textContent = rodomaDiena().slice(0, 4);
 
 /* Meniu telefone ------------------------------------------------------------- */
 const mygtukas = document.querySelector<HTMLButtonElement>('.nav-toggle');
