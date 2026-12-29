@@ -1,4 +1,4 @@
-/* Puslapis sugeneruojamas kasnakt. Jei nuo to laiko pasikeitė data (arba kūrimas vėluoja),
+/* Puslapis perkuriamas kasnakt (atliekų grafikas šaltinyje tikrinamas rečiau). Jei nuo to laiko pasikeitė data (arba kūrimas vėluoja),
    šis skriptas patikslina viską, kas nuo jos priklauso: savaitės lentą, artimiausią išvežimą,
    vandenį, lentelių žymėjimą, renginių sąrašus ir svarbaus pranešimo juostą. */
 import { siandienLietuvoje, arData, savaitesDiena, type Iso } from '../lib/datos.ts';

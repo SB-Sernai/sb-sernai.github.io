@@ -5,8 +5,14 @@ on:
     branches: [main]
   # Paleidimas ranka: Actions → Svetainės publikavimas → Run workflow
   workflow_dispatch:
-  # Kasnakt šį darbą iškviečia naktinis.yml
+  # Kasnakt šį darbą iškviečia naktinis.yml. Iškviestas jis mato iškvietėjo įvykį (github.event_name,
+  # github.event), o ne „workflow_call“
   workflow_call:
+    inputs:
+      bandymas:
+        description: Apsimesti, kad atliekų grafiko šaltinis neveikia
+        type: boolean
+        default: false
 
 # Vienu metu vykdomas tik vienas publikavimas; pradėtas darbas nenutraukiamas.
 # queue: max – laukiantys darbai neatšaukiami: kitaip greitai išsaugojus dar ką nors
@@ -23,6 +29,10 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write # atnaujintam atliekų grafikui įrašyti
+    outputs: # darbui „Atliekų grafiko patikra“
+      importas: ${{ steps.importas.outcome }}
+      klaidos: ${{ steps.importas.outputs.klaidos }}
+      irasymas: ${{ steps.irasymas.outcome }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,41 +51,54 @@ jobs:
       - name: Testai
         run: npm test
 
-      # Išsaugojus turinį (push) svetimas puslapis be reikalo neapkraunamas ir naujienos paskelbimas
-      # nuo jo nepriklauso. Išimtis – tame siuntime (jame gali būti keli įrašai) pasikeitė
-      # src/data/atliekos.yml: administravimo lange tai laukas „Patikrinti grafiką dabar“
+      # Grafikas šaltinyje tikrinamas kartą per savaitę, darbą paleidus ranka ir siuntimu (jame gali būti
+      # keli įrašai) pakeitus src/data/atliekos.yml: administravimo lange tai laukas „Patikrinti grafiką
+      # dabar“. Kitais atvejais į svetimą puslapį nesikreipiama
       - name: Ar tikrinti atliekų grafiką
-        id: grafikas
+        id: sprendimas
         env:
+          PLANAS: ${{ github.event.schedule }}
           PRIES: ${{ github.event.before }}
           PO: ${{ github.sha }}
         run: |
-          tikrinti=ne
-          if [ "$GITHUB_EVENT_NAME" != push ]; then
-            tikrinti=taip
-          elif git fetch --quiet --depth=1 origin "$PRIES" "$PO"; then
-            git diff --quiet "$PRIES" "$PO" -- src/data/atliekos.yml || tikrinti=taip
-          else
-            echo 'Nepavyko palyginti su ankstesne būsena – grafikas bus patikrintas naktį'
+          pakeista=
+          if [ "$GITHUB_EVENT_NAME" = push ] && git fetch --quiet --depth=1 origin "$PRIES" "$PO"; then
+            if git diff --quiet "$PRIES" "$PO" -- src/data/atliekos.yml; then pakeista=ne; else pakeista=taip; fi
           fi
-          echo "Tikrinti: $tikrinti"
-          echo "tikrinti=$tikrinti" >> "$GITHUB_OUTPUT"
+          PAKEISTA=$pakeista node scripts/ar-tikrinti-grafika.mjs
 
-      # Įrašas siunčiamas su GITHUB_TOKEN, todėl naujo publikavimo nesukelia
-      - name: Atliekų grafiko atnaujinimas
-        if: steps.grafikas.outputs.tikrinti == 'taip'
+      # Nepavykusi patikra svetainės publikuoti netrukdo ir čia nekartojama. Kad ji neliktų nepastebėta,
+      # po publikavimo darbą nepavykusiu pažymi „Atliekų grafiko patikra“ (failo gale)
+      - name: Atliekų grafiko patikra
+        id: importas
+        if: steps.sprendimas.outputs.tikrinti == 'taip'
+        continue-on-error: true
+        env:
+          SB_GRAFIKO_ADRESAS: ${{ inputs.bandymas && 'https://neveikia.invalid/' || '' }}
+        run: node scripts/atnaujinti-atlieku-grafika.mjs
+
+      # Įrašas siunčiamas su GITHUB_TOKEN, todėl nei naujo publikavimo, nei patikros nesukelia.
+      # Kartojamas tik siuntimas į repozitoriją (jei tuo metu ką nors išsaugojo administratorius)
+      - name: Grafiko įrašymas į repozitoriją
+        id: irasymas
+        if: steps.sprendimas.outputs.tikrinti == 'taip'
         continue-on-error: true
         run: |
-          npm run grafikas
-          if [ -z "$(git status --porcelain src/content/atlieku-grafikai)" ]; then exit 0; fi
+          failai='src/content/atlieku-grafikai src/data/atlieku-patikra.yml'
+          if [ -z "$(git status --porcelain $failai)" ]; then echo 'Įrašyti nėra ko'; exit 0; fi
+          zinute='Atliekų grafikas patikrintas gargzdusvara.eu, pakeitimų nėra'
+          if [ -n "$(git status --porcelain src/content/atlieku-grafikai)" ]; then zinute='Atliekų grafikas atnaujintas iš gargzdusvara.eu'; fi
           git config user.name 'SB Šernai svetainė'
           git config user.email '374655440+SB-Sernai@users.noreply.github.com'
-          git add src/content/atlieku-grafikai
-          git commit -m 'Atliekų grafikas atnaujintas iš gargzdusvara.eu'
-          if ! { git pull --rebase && git push; }; then
+          git add --all $failai
+          git commit -m "$zinute"
+          for bandymas in 1 2 3; do
+            if git pull --rebase && git push; then exit 0; fi
             git rebase --abort 2>/dev/null || true
-            echo '::warning title=Atliekų grafikas::Nepavyko įrašyti atnaujinto grafiko į repozitoriją – svetainė kuriama su naujais duomenimis, įrašyti bus bandoma kitą naktį'
-          fi
+            sleep 5
+          done
+          echo '::warning title=Atliekų grafikas::Atnaujinto grafiko nepavyko įrašyti į repozitoriją'
+          exit 1
 
       - name: Svetainės kūrimas
         uses: withastro/action@v6
@@ -116,3 +139,46 @@ jobs:
             gh workflow enable naktinis.yml
             echo '::notice title=Naktinis darbas::„GitHub“ buvo jį išjungęs dėl neveiklumo – vėl įjungtas'
           fi
+
+  # Jei grafiko patikra nepavyko, svetainė jau publikuota su turimais duomenimis, o darbas čia pažymimas
+  # nepavykusiu – tada „GitHub“ išsiunčia laišką. „failure“ yra tikroji žingsnio baigtis (outcome):
+  # dėl continue-on-error pats žingsnis kūrimo nestabdo. Praleista patikra – „skipped“
+  patikra:
+    name: Atliekų grafiko patikra
+    needs: [kurimas, publikavimas]
+    if: ${{ !cancelled() && (needs.kurimas.outputs.importas == 'failure' || needs.kurimas.outputs.irasymas == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Pranešti, kad patikra nepavyko
+        env:
+          IMPORTAS: ${{ needs.kurimas.outputs.importas }}
+          KLAIDOS: ${{ needs.kurimas.outputs.klaidos }}
+          IRASYMAS: ${{ needs.kurimas.outputs.irasymas }}
+          PUBLIKAVIMAS: ${{ needs.publikavimas.result }}
+          BANDYMAS: ${{ inputs.bandymas }}
+          SARASAS: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/naktinis.yml
+        run: |
+          kitas=$(TZ=Europe/Vilnius date -d 'next monday' +%F)
+          {
+            echo '## Atliekų grafiko patikra nepavyko'
+            echo
+            if [ "$BANDYMAS" = true ]; then printf '%s\n\n' '**Tai bandymas:** apsimesta, kad šaltinis neveikia. Nieko daryti nereikia.'; fi
+            echo '**Kas nepavyko**'
+            echo
+            if [ "$IMPORTAS" = failure ]; then echo "${KLAIDOS:-- importo skriptas nutrūko, priežastis – darbo „Kūrimas“ žurnale}"; fi
+            if [ "$IRASYMAS" = failure ]; then echo '- atnaujinto grafiko nepavyko įrašyti į repozitoriją, todėl kitą naktį svetainėje vėl bus ankstesnis'; fi
+            echo
+            if [ "$PUBLIKAVIMAS" = success ]; then echo '**Svetainė publikuota** su turimais grafiko duomenimis.'; else echo '**Svetainė nepublikuota:** nepavyko ir kūrimas ar publikavimas. Joje liko ankstesnė versija.'; fi
+            echo
+            echo "**Kitas bandymas** – naktį iš sekmadienio į pirmadienį ($kitas). Iki tol pati patikra nekartojama."
+            echo
+            echo '**Kaip patikrinti ranka**'
+            echo
+            echo '- Administravimo lange <https://sbsernai.lt/admin/>: „Atliekų grafiko nustatymai“ → „Patikrinti grafiką dabar“ → „Now“ → „Save“.'
+            echo "- Arba čia, „GitHub“: [Naktinis atnaujinimas]($SARASAS) → „Run workflow“."
+            echo '- Pats šaltinis: <https://www.gargzdusvara.eu/atlieku-isvezimo-grafikai/>. Jei jis veikia, o patikra vis tiek nepavyksta, grafiką galima tvarkyti patiems: nustatymuose išjungti „Atnaujinti automatiškai“ ir pataisyti skiltyje „Metų grafikai“.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo '::error title=Atliekų grafiko patikra nepavyko::Kas nepavyko, kada kitas bandymas ir kaip patikrinti ranka, parašyta šio puslapio santraukoje'
+          exit 1

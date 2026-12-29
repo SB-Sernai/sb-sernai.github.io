@@ -1,14 +1,25 @@
 name: Naktinis atnaujinimas
 
+# Svetainė perkuriama kasnakt, kad rodytų teisingą dieną ir be „JavaScript“. Atliekų grafikas šaltinyje
+# tikrinamas tik pirmadienio naktį; tai pagal plano eilutę nusprendžia scripts/ar-tikrinti-grafika.mjs.
+#
 # Atskirai nuo deploy.yml: po 60 dienų be pakeitimų viešoje repozitorijoje „GitHub“ išjungia
 # visą darbą, kuriame yra „schedule“, – ir jo „push“ dalį. Jei planas būtų deploy.yml faile, po ramios
 # žiemos išsaugotas turinys nebebūtų publikuojamas. Išjungtą šį darbą vėl įjungia deploy.yml
 on:
-  # Iškart po vidurnakčio Lietuvos laiku: 21:10 UTC vasarą, 22:10 UTC žiemą
+  # Vieną kartą per naktį, iškart po vidurnakčio Lietuvos laiku. Eilutes keisti kartu su skriptu
   schedule:
-    - cron: '10 21 * * *'
-    - cron: '10 22 * * *'
+    - cron: '10 0 * * 1' # pirmadienį – su grafiko patikra
+      timezone: Europe/Vilnius
+    - cron: '10 0 * * 0,2-6' # kitomis dienomis – be jos
+      timezone: Europe/Vilnius
+  # Paleidus ranka, grafikas tikrinamas visada
   workflow_dispatch:
+    inputs:
+      bandymas:
+        description: 'Bandymas: apsimesti, kad gargzdusvara.eu neveikia (darbas bus raudonas, ateis laiškas)'
+        type: boolean
+        default: false
 
 jobs:
   svetaine:
@@ -19,3 +30,5 @@ jobs:
       id-token: write
       actions: write
     uses: ./.github/workflows/deploy.yml
+    with:
+      bandymas: ${{ inputs.bandymas || false }}
