@@ -116,10 +116,10 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
   1. perskaityti versijų pakeitimus, atsisiųsti paketą: `npm pack @sveltia/cms@<versija>` (laikiname kataloge) ir sutikrinti jo sumą su `npm view @sveltia/cms@<versija> dist.integrity`;
   2. sukurti naują katalogą: `dist/sveltia-cms.js`, visas `dist/chunks/` (be `.map`) ir `LICENSE.txt`; senąjį ištrinti;
   3. `index.html` pakeisti versiją adrese ir `integrity` (`openssl dgst -sha384 -binary sveltia-cms.js | openssl base64 -A`);
-  4. jei CMS prašo kitos „Immutable“ versijos (pasako `npm test`), pakeisti ir ją: `immutable-<versija>/`, `importmap`;
+  4. jei CMS prašo kitos „Immutable“ ar „Transliterate“ versijos (pasako `npm test`), pakeisti ir ją: katalogą šalia CMS ir `importmap`;
   5. `npm test`, `npm run test:ekranai`, tada išbandyti `/admin` prisijungus.
 - `.gitattributes` CMS failams draudžia keisti eilučių pabaigas – kitaip nesutaptų kontrolinė suma ir langas neatsidarytų.
-- Iš svetimų serverių CMS vis dar siunčiasi šriftus, ženklų šriftą ir retai naudojamas bibliotekas; joms nepasiekiamoms langas veikia, tik vietoj ženklų matomi jų vardai. „Immutable“ laikoma vietoje, nes be jos nevykdomas `papildymai.js`.
+- Iš svetimų serverių CMS vis dar siunčiasi šriftus, ženklų šriftą ir retai naudojamas bibliotekas, o `unpkg.com` klausia, ar yra naujesnė versija (išjungti negalima). Viso to nepasiekiant langas veikia, tik vietoj ženklų matomi jų vardai. „Immutable“ laikoma vietoje, nes be jos nevykdomas `papildymai.js`.
 - CMS rodoma elemente `#nc-root`, po juo – talpos rodiklio juostelė (`src/scripts/rodiklis.ts`). Su CMS ji nesusieta: neatpažinusi lango ar negavusi duomenų, tiesiog nerodoma.
 - `src/scripts/ikelimai.ts` neleidžia išsaugoti įrašo, kurio nauji failai netilptų. Naudojamas CMS `registerValidator`; „Assets“ lange įkeliamiems failams CMS tokio patikrinimo neturi. Nežinant talpos – išsaugoti leidžiama.
 - Sąrašo santraukoje skaičių rašyti `{{slug}}`, ne `{{metai}}`: skaičiaus lauką CMS rodo su skyrikliu („2,027“).

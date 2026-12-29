@@ -175,8 +175,8 @@ test.describe('administravimo langas', () => {
     await page.goto('/admin/#/collections/atlieku-grafikai');
     await expect(page.locator('main')).toContainText('2031 m.');
     expect(await failas(page, 'src/content/atlieku-grafikai/2031.yml')).toMatch(/saltinis: rankinis/);
-    // Pagrindiniai CMS failai – savame serveryje
-    expect(uzklausos.kitos.filter((u) => /@sveltia\/cms@[\d.]+\/dist|immutable/.test(u))).toEqual([]);
+    // CMS ir kaskart reikalingos bibliotekos – savame serveryje; iš unpkg.com – tik klausimas, ar yra naujesnė versija
+    expect(uzklausos.kitos.filter((u) => u.includes('unpkg.com') && !u.endsWith('/package.json'))).toEqual([]);
   });
 });
 

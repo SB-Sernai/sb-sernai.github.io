@@ -29,10 +29,13 @@ test('yra visos dalys, kurias CMS prireikus įsikelia', () => {
   }
 });
 
-test('„Immutable“ kopija – tos versijos, kurios prašo CMS', () => {
-  const zemelapis = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '{}') as { imports: Record<string, string> };
-  const [[is = '', i = ''] = []] = Object.entries(zemelapis.imports);
-  const reikia = /\bimmutable:`\^([\d.]+)`/.exec(kodas.toString('utf8'))?.[1];
-  assert.equal(is, `https://unpkg.com/immutable@${reikia}/dist/immutable.es.js`);
-  assert.ok(existsSync(path.join('public', i)), i);
+test('vietinės bibliotekų kopijos – tų versijų, kurių prašo CMS', () => {
+  const { imports } = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '{}') as { imports: Record<string, string> };
+  assert.equal(Object.keys(imports).length, 2);
+  for (const [is, i] of Object.entries(imports)) {
+    const [, biblioteka = '', turima] = /^https:\/\/unpkg\.com\/(@?[^@]+)@([\d.]+)\//.exec(is) ?? [];
+    const reikia = new RegExp(`["\`]?${biblioteka}["\`]?:\`\\^([\\d.]+)\``).exec(kodas.toString('utf8'))?.[1];
+    assert.equal(turima, reikia, biblioteka);
+    assert.ok(existsSync(path.join('public', i)), i);
+  }
 });

@@ -40,10 +40,14 @@
     <!-- „Sveltia CMS“ laikoma čia pat, kad turinį būtų galima keisti ir sutrikus svetimam serveriui. Failas
          tikrinamas pagal kontrolinę sumą: šis langas turi teisę keisti repozitoriją, todėl nepatikrintas
          kodas čia negali atsirasti. Kaip atnaujinti – CLAUDE.md, skyrius „Administravimas“. -->
-    <!-- Be „Immutable“ CMS nevykdo papildymai.js: ranka pataisytas atliekų grafikas liktų pažymėtas kaip automatinis.
-         CMS ją siunčiasi iš unpkg.com, todėl adresas čia nukreipiamas į tokią pat vietinę kopiją -->
+    <!-- Dvi bibliotekas, kurių reikia kaskart, CMS siunčiasi iš unpkg.com – čia jų adresai nukreipiami į tokias pat
+         vietines kopijas. Be „Immutable“ CMS nevykdo papildymai.js: ranka pataisytas atliekų grafikas liktų
+         pažymėtas kaip automatinis. „Transliterate“ reikia failų vardams be lietuviškų raidžių -->
     <script type="importmap">
-      { "imports": { "https://unpkg.com/immutable@5.2.1/dist/immutable.es.js": "/admin/sveltia-cms-5.26.1/immutable-5.2.1/immutable.es.js" } }
+      { "imports": {
+        "https://unpkg.com/immutable@5.2.1/dist/immutable.es.js": "/admin/sveltia-cms-5.26.1/immutable-5.2.1/immutable.es.js",
+        "https://unpkg.com/@sindresorhus/transliterate@3.1.0/index.js": "/admin/sveltia-cms-5.26.1/transliterate-3.1.0/index.js"
+      } }
     </script>
     <script src="./sveltia-cms-5.26.1/sveltia-cms.js" integrity="sha384-7hfFSCfS/2Qe5QzusSV8Ez7znAchBSTJbBJGc81ttgtzJKbprPZRnuY89o3LsW0p" crossorigin="anonymous"></script>
     <script src="./papildymai.js"></script>
