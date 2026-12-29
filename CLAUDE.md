@@ -52,7 +52,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 - `npm test` vykdomas ir „Actions“ prieš kiekvieną publikavimą: nepraėjus – nepublikuojama. Todėl testai negali priklausyti nuo to, ką galima pakeisti per `/admin` (`src/content`, `src/data`, `public/dokumentai`), nuo šios dienos datos ir nuo tinklo. Turinį imti iš `tests/pavyzdziai/turinys`, datą perduoti.
 - Jei po kodo pakeitimo testai nepraėjo, stovi ir administratoriaus publikavimas – taisyti iškart.
-- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje.
+- Ekranų testai „Actions“ nevykdomi – juos paleisti vietoje. Bandomoji svetainė sukurta sezono metu; Tvarkaraščiai ne sezono metu – `/ne-sezonas/tvarkarasciai/` (`tests/serveris.mjs`).
 
 ## Datos
 
@@ -63,7 +63,9 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
   2. iškart po jos dėti `<Siandien />` (pirmajai lentos daliai – `<Siandien lenta={lenta} />` su duomenimis);
   3. `<Maketas diena>`;
   4. sutvarkyti ją `diena.ts` funkcijoje `tikslinti()`, skaičiavimus laikant `src/lib/savaite.ts`, `datos.ts`, `atliekos.ts`.
-- Švenčių dienos – `src/lib/sventes.ts` (Darbo kodekso 123 str. 1 d.); pasikeitus įstatymui, taisoma tik ten. Velykos, Motinos ir Tėvo diena skaičiuojamos. Rodomos tik savaitės lentoje: šventės ir sekmadienio skaičius raudonas (`is-holiday`), šventės pavadinimas – pirma langelio eilutė. Ar savaitė rami, nuo švenčių nepriklauso. Tuščios dienos langelyje sąrašo nėra.
+- Savaitės lenta – šiandiena ir šešios tolesnės dienos (`savaite()`), praėjusių dienų joje nėra. Ji gali prasidėti bet kurią savaitės dieną, todėl dienos vardas, vandens laikas ir raudona spalva imami pagal datą (`savaitesDiena()`), ne pagal langelio numerį. Mėnesio pavadinimas – tik prie mėnesio pirmosios dienos ir tik jei ji ne šiandiena (iki 360 px ekrane nerodomas).
+- Švenčių dienos – `src/lib/sventes.ts` (Darbo kodekso 123 str. 1 d.); pasikeitus įstatymui, taisoma tik ten. Velykos, Motinos ir Tėvo diena skaičiuojamos. Rodomos tik savaitės lentoje: šventės ir sekmadienio pavadinimas ir skaičius raudoni (`is-holiday`), šventės pavadinimas – pirma langelio eilutė. Ar savaitė rami, nuo švenčių nepriklauso. Tuščios dienos langelyje sąrašo nėra.
+- Praėjusių mėnesių eilutes Tvarkaraščiuose (`is-past`), kaip ir `is-now` bei `is-next`, pažymi naršyklė. Vandens lentelė ne sezono metu prislopinama kuriant (`is-off`): sezonas – ne data, o nustatymas, todėl kūrimo režimo `?sezonas=` šios dalies nekeičia.
 - `data-lenta` – rodoma tik nustačius dieną, `data-be-lentos` – tik nenustačius. Jei skriptas neveikia arba įrašytų duomenų šiandienai nebepakanka (`pakanka()`), pagrindiniame puslapyje rodomas atsarginis sakinys, o Tvarkaraščiai – be žymėjimo.
 - Paprasto Astro `<script>` tam nenaudoti: „Astro“ jį paverčia `type="module"`, o toks vykdomas tik perskaičius visą puslapį.
 - Kitą dieną pasižiūrėti galima taip: kūrimo režime `/?diena=2026-07-27&sezonas=taip`; kuriant – aplinkos kintamieji `SIANDIEN=2026-07-27 SEZONAS=taip` (tada diena užfiksuojama ir naršyklėje).
@@ -92,6 +94,8 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 - Į gargzdusvara.eu kreipiamasi kartą per savaitę – planiniame paleidime naktį iš sekmadienio į pirmadienį, ranka paleidus darbą ir siuntimu (`push`) pakeitus `src/data/atliekos.yml` (lyginama siuntimo pradžia su pabaiga, todėl įrašų gali būti keli). Sprendžia `scripts/ar-tikrinti-grafika.mjs`.
 - Administratorius patikrinimo paprašo nustatymų lauku `patikrinti_dabar`: „Now“ → „Save“. Reikšmės niekas neskaito, svarbus tik failo pasikeitimas.
+- Siuntimas, kuriame pasikeičia `src/data/atliekos.yml`, visada paleidžia patikrą. Jei failą keičia ne administratorius, o kūrėjas ir kreiptis į šaltinį nereikia: šį failą įrašyti ir išsiųsti atskirai, žinutės gale – `[skip ci]` (toks siuntimas darbo nepaleidžia), o likusius pakeitimus – kitu siuntimu.
+- Laukas `priminimas` („Priminimas išvežimo išvakarėse“) rodomas po artimiausio išvežimo sakiniu (`data-priminimas`) tik tada, kai tas išvežimas rytoj (`isvezimoPriminimas()`); tuščias – nerodomas.
 - Importo įrašas siunčiamas su `GITHUB_TOKEN` ir keičia tik `src/content/atlieku-grafikai` ir `src/data/atlieku-patikra.yml`, todėl ciklo nesukelia.
 - Turimų duomenų importas neperrašo, jei rūšies užklausa nepavyko, datų negauta arba einamiesiems ar būsimiems metams jų perpus mažiau. Praėję metai – archyvas.
 - Nesulaukus suprantamo atsakymo (ryšys, laikas, HTTP klaida, ne JSON) užklausa kartojama iki 2 kartų, o kitų rūšių nebeklausiama – blogiausiu atveju 3 užklausos. Pati patikra niekur nekartojama: kitas bandymas – kitą pirmadienį arba paprašius.
@@ -107,6 +111,9 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 - `src/styles/sernai.css` – dizaino etalono kopija, jos nekeisti. Papildymai – `papildymai.css`, tais pačiais kintamaisiais.
 - Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px; ir ten antraščių žodžiai nelaužomi, o atliekų lentelė telpa be slinkimo.
+- Meniu punktai – `Antraste.astro`; „Pradžia“ aktyvi tik pačiame `/`. Nuo 993 px visi septyni telpa vienoje eilutėje šalia logotipo (atsarga ~25 px) – pridėjus aštuntą, mažinti tarpus. Mygtuko užrašai „Meniu“ ir „Uždaryti“ abu yra HTML vienoje vietoje, matomą parenka CSS pagal `aria-expanded`, todėl plotis nesikeičia.
+- Tvarkaraščių inkarai `#atliekos` ir `#vanduo` – ant viso skyriaus, nes praėjusių metų grafikas su savo antrašte paslepiamas.
+- Kontaktų kortelės greta naudoja bendras eilutes (`subgrid`): pareigos, vardas, telefonas, pastaba. Pridedant eilutę, pataisyti `span 4`.
 - Liečiami valdikliai – ne mažesni kaip 44 px. Kas neveikia be JavaScript, žymima klase `js-only`.
 - Viešuose puslapiuose – jokių išorinių užklausų, slapukų ir naršyklės saugyklos, todėl slapukų pranešimo nėra (tikrina `isvaizda.ekranai.ts`). „Facebook“ įkeliamas tik paspaudus. Į „GitHub“ API kreipiasi tik būklės puslapis ir rodiklis.
 - Spausdinimui – atskiri A4 lapai (`Lapas.astro`), ekrane nematomi.

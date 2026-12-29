@@ -13,7 +13,7 @@ const metuSventes = (metai: number): string[] => {
   return visos;
 };
 const lenta = (papildomai: Partial<LentosDuomenys> = {}): LentosDuomenys =>
-  ({ galioja: galiojimas('2026-12-28', {}), rusys: [], datos: {}, vanduo: { sezonas: false, pastaba: '', dienos: [] }, renginiai: [], ...papildomai });
+  ({ galioja: galiojimas('2026-12-28', {}), rusys: [], datos: {}, priminimas: '', vanduo: { sezonas: false, pastaba: '', dienos: [] }, renginiai: [], ...papildomai });
 const raudonos = (dienos: Diena[]): number[] => dienos.filter((d) => d.raudona).map((d) => d.numeris);
 
 test('Velykų sekmadienis pagal vakarietiškąją tradiciją', () => {
@@ -44,23 +44,24 @@ test('dvi šventės tą pačią dieną rodomos abi', () => {
   assert.match(html, /<ul class="day__items"><li class="day__holiday">Tarptautinė darbo diena<\/li><li class="day__holiday">Motinos diena<\/li><\/ul>/);
 });
 
-test('2026-12-28–2027-01-03: penktadienis – Naujieji metai, sekmadienis raudonas', () => {
+test('2026-12-29–2027-01-04: penktadienis – Naujieji metai, sekmadienis raudonas', () => {
   const { dienos, rami } = savaite(lenta(), '2026-12-29');
   assert.equal(rami, true, 'šventė ramios savaitės nekeičia');
+  assert.deepEqual([dienos[0]?.data, dienos[6]?.data], ['2026-12-29', '2027-01-04']);
   assert.deepEqual(raudonos(dienos), [1, 3]);
-  assert.deepEqual(dienos.map((d) => d.sventes), [[], [], [], [], ['Naujieji metai'], [], []]);
+  assert.deepEqual(dienos.map((d) => d.sventes), [[], [], [], ['Naujieji metai'], [], [], []]);
   const langeliai = savaitesHtml(dienos).split(/(?=<li class="day[ "])/);
-  assert.match(langeliai[4] ?? '', /^<li class="day is-holiday">.*<span class="day__num">1<\/span>.*<li class="day__holiday">Naujieji metai<\/li>/);
-  // Paprastą sekmadienį – tik raudonas skaičius
-  assert.match(langeliai[6] ?? '', /^<li class="day is-holiday"><div class="day__head">.*<\/div><\/li>$/);
+  assert.match(langeliai[3] ?? '', /^<li class="day is-holiday">.*>penktadienis<.*<span class="day__num">1<\/span> <span class="day__month">sausio mėn\.<\/span>.*<li class="day__holiday">Naujieji metai<\/li>/);
+  // Paprastą sekmadienį – tik raudonas pavadinimas ir skaičius
+  assert.match(langeliai[5] ?? '', /^<li class="day is-holiday"><div class="day__head">.*<\/div><\/li>$/);
   assert.equal(savaitesHtml(dienos).match(/<ul/g)?.length, 1);
 });
 
-test('2027-12-20–26: trys šventės iš eilės, viena jų sekmadienį', () => {
-  const { dienos } = savaite(lenta(), '2027-12-25');
+test('2027-12-24–30: trys šventės iš eilės, viena jų sekmadienį', () => {
+  const { dienos } = savaite(lenta(), '2027-12-24');
   assert.deepEqual(raudonos(dienos), [24, 25, 26]);
   assert.deepEqual(dienos.flatMap((d) => d.sventes), ['Kūčios', 'Kalėdos', 'Antroji Kalėdų diena']);
-  assert.match(savaitesHtml(dienos), /class="day is-past is-holiday".*class="day is-today is-holiday" aria-current="date"/);
+  assert.match(savaitesHtml(dienos), /^<li class="day is-today is-holiday" aria-current="date">.*<li class="day is-holiday">.*<li class="day is-holiday">/);
 });
 
 test('šventė – pirma langelio eilutė, virš vandens, atliekų ir renginių', () => {

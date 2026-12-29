@@ -23,7 +23,7 @@ function beDienos(puslapis: (k: string) => string): void {
   for (const k of ['', 'tvarkarasciai/']) {
     assert.equal(/is-now|is-next|is-today|is-past|aria-current="date"|class="day"|Šiandien,|Rytoj/.exec(beSkriptu(puslapis(k)))?.[0], undefined, k);
   }
-  for (const z of ['data-siandien', 'data-isvezimas', 'data-vanduo', 'data-savaite']) assert.match(puslapis(''), new RegExp(` ${z}[^>]*></`), z);
+  for (const z of ['data-siandien', 'data-isvezimas', 'data-priminimas', 'data-vanduo', 'data-savaite']) assert.match(puslapis(''), new RegExp(` ${z}[^>]*></`), z);
 }
 
 test('tuščias turinys: visur rodomos tuščios būsenos', async () => {
@@ -52,6 +52,12 @@ test('pilnas turinys: klaidingi įrašai praleidžiami su įspėjimu, kiti rodom
   assert.match(n, /srcset="[^"]+\.webp/);
   assert.doesNotMatch(puslapis('dokumentai/'), /Dokumentas be failo/);
   assert.match(puslapis('kontaktai/'), /id="rekvizitai"/);
+  assert.match(puslapis(''), /"priminimas":"Bandomasis priminimas išvakarėms\."/);
+  // Sezono metu vandens grafikas neprislopintas
+  assert.doesNotMatch(puslapis('tvarkarasciai/'), /Grafikas galioja laistymo sezono metu|is-off/);
+  // Meniu: „Pradžia“ aktyvi tik pradžios puslapyje, straipsnyje – jo skyrius
+  const aktyvus = (k: string): string[] => [...puslapis(k).matchAll(/aria-current="(\w+)">([^<]+)</g)].map((m) => `${m[2]} ${m[1]}`);
+  assert.deepEqual([aktyvus(''), aktyvus('naujienos/'), aktyvus('naujienos/2026-07-25-visi-laukai/')], [['Pradžia page'], ['Naujienos page'], ['Naujienos true']]);
   assert.match(puslapis('galerija/2026-06-01-piesiniai/'), /\.svg/);
   assert.ok(!existsSync('.bandymai/pilnas/galerija/2026-07-01-tuscias'));
 

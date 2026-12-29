@@ -19,15 +19,18 @@ test.describe('telefonas', () => {
 
   test('meniu atidaromas, uždaromas mygtuku, „Esc“ ir pasirinkus punktą', async ({ page }) => {
     await page.goto('/kontaktai/');
-    const mygtukas = page.getByRole('button', { name: 'Meniu' });
+    const mygtukas = page.locator('.nav-toggle');
     const punktas = page.locator('#meniu').getByRole('link', { name: 'Kontaktai' });
     await expect(punktas).toBeHidden();
     await expect(mygtukas).toHaveAttribute('aria-expanded', 'false');
+    await expect(mygtukas).toHaveAccessibleName('Meniu');
     await mygtukas.tap();
     await expect(punktas).toBeVisible();
     await expect(mygtukas).toHaveAttribute('aria-expanded', 'true');
+    await expect(mygtukas).toHaveAccessibleName('Uždaryti');
     await mygtukas.tap();
     await expect(punktas).toBeHidden();
+    await expect(mygtukas).toHaveAccessibleName('Meniu');
     await mygtukas.tap();
     await page.keyboard.press('Escape');
     await expect(punktas).toBeHidden();
@@ -131,6 +134,83 @@ test.describe('telefonas', () => {
   });
 });
 
+for (const width of [320, 390, 820]) {
+  test(`meniu mygtukui pakeitus užrašą antraštė nešokinėja: ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const vietos = (): Promise<number[][]> => page.evaluate(() => ['.nav-toggle', '.brand'].map((z) => {
+      const r = document.querySelector(z)!.getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height];
+    }));
+    // „WebKit“ šriftus pritaiko kiek vėliau, nei praneša
+    await expect.poll(async () => { const a = await vietos(); await page.waitForTimeout(100); return JSON.stringify(a) === JSON.stringify(await vietos()); }).toBe(true);
+    const pries = await vietos();
+    // Mygtukas – šalia logotipo, ne po juo
+    expect(pries[0]![1]).toBeLessThan(pries[1]![1]! + pries[1]![3]!);
+    for (const uzrasas of ['Uždaryti', 'Meniu']) {
+      await page.locator('.nav-toggle').click();
+      await expect(page.locator('.nav-toggle')).toHaveAccessibleName(uzrasas);
+      expect(await vietos()).toEqual(pries);
+    }
+  });
+}
+
+test('meniu: „Pradžia“ aktyvi tik pradžios puslapyje, nuo 993 px visi punktai – vienoje eilutėje šalia logotipo', async ({ page }) => {
+  await page.setViewportSize({ width: 993, height: 768 });
+  for (const [p, aktyvus] of [
+    ['/', 'Pradžia'], ['/naujienos/', 'Naujienos'], ['/naujienos/2026-07-25-visi-laukai/', 'Naujienos'], ['/tvarkarasciai/', 'Tvarkaraščiai'], ['/kontaktai/', 'Kontaktai'], ['/privatumas/', ''],
+  ] as const) {
+    await page.goto(p);
+    await expect(page.locator('#meniu [aria-current]'), p).toHaveText(aktyvus ? [aktyvus] : []);
+  }
+  await page.goto('/');
+  await expect(page.locator('#meniu a')).toHaveText(['Pradžia', 'Naujienos', 'Renginiai', 'Tvarkaraščiai', 'Galerija', 'Dokumentai', 'Kontaktai']);
+  await expect(page.locator('#meniu a').first()).toHaveAttribute('href', '/');
+  // Kompiuteryje dalį pločio užima slinkties juosta, kurios bandomoji naršyklė nerodo
+  await page.addStyleTag({ content: 'body { margin-right: 17px; }' });
+  await page.evaluate(() => document.fonts.ready);
+  const [logotipas, ...punktai] = await page.locator('.brand, #meniu a').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+  expect(new Set(punktai.map((r) => Math.round(r.top))).size).toBe(1);
+  expect(punktai[0]!.left).toBeGreaterThan(logotipas!.right + 20);
+  expect(punktai[0]!.top).toBeLessThan(logotipas!.bottom);
+});
+
+test('kontaktų kortelės: greta – telefonai viename aukštyje, telefone – be tuščios vietos', async ({ page }) => {
+  // Bandomajame turinyje vardą turi tik pirmas asmuo
+  const matmenys = (): Promise<{ virsus: number; nuoPareigu: number }[]> => page.locator('.person').evaluateAll((l) => l.map((k) => {
+    const tel = k.querySelector('.person__tel')!.getBoundingClientRect();
+    return { virsus: Math.round(tel.top), nuoPareigu: tel.top - k.querySelector('.person__role')!.getBoundingClientRect().bottom };
+  }));
+  for (const width of [820, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/kontaktai/');
+    await page.evaluate(() => document.fonts.ready);
+    const m = await matmenys();
+    expect(m).toHaveLength(3);
+    expect(new Set(m.map((x) => x.virsus)).size, `${width} px`).toBe(1);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const m = await matmenys();
+  for (const x of m.slice(1)) expect(x.nuoPareigu).toBeLessThan(15);
+});
+
+test('pradžios puslapis: naujienų antraštės mažesnės už skyriaus, albumas su pavadinimu, „Facebook“ mygtukai kontūriniai', async ({ page }) => {
+  await page.goto('/');
+  const dydis = (zyme: string): Promise<number[]> => page.locator(zyme).evaluateAll((l) => l.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+  const [skyriaus = 0] = await dydis('.section__title');
+  const naujienu = await dydis('.news-item__title');
+  expect(new Set(naujienu).size).toBe(1);
+  expect(naujienu[0]).toBeLessThan(skyriaus);
+  const albumas = page.locator('.section', { has: page.getByRole('heading', { name: 'Galerija' }) });
+  await expect(albumas.getByRole('heading', { level: 3 }).getByRole('link', { name: 'Bandomasis albumas' })).toHaveAttribute('href', '/galerija/2026-07-20-bandomasis/');
+  await expect(albumas.locator('.album__meta')).toHaveText('2026 m. liepa');
+  await expect(albumas.locator('figcaption')).toHaveCount(0);
+  await expect(albumas.locator('img').first()).toHaveAttribute('alt', 'Gulsčia nuotrauka');
+  await expect(page.locator('.fb .btn')).toHaveCount(2);
+  await expect(page.locator('.fb .btn:not(.btn--ghost)')).toHaveCount(0);
+});
+
 test.describe('be JavaScript', () => {
   test.use({ ...TELEFONAS, javaScriptEnabled: false });
   // Savaitės lentos be JavaScript nėra – jos vietą ir žymėjimus tikrina diena.ekranai.ts
@@ -170,7 +250,7 @@ test('pasikeitus datai naršyklė patikslina puslapį', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-siandien]')).toHaveText('Sekmadienis, rugpjūčio 2 d.');
   await expect(page.locator('.day.is-today .day__num')).toHaveText('2');
-  await expect(page.locator('.day.is-past')).toHaveCount(6);
+  await expect(page.locator('.day__num')).toHaveText(['2', '3', '4', '5', '6', '7', '8']);
   await expect(page.locator('[data-vanduo]')).toHaveText('10–12 val.');
   await expect(page.locator('[data-artimiausi] .event:visible').first()).toContainText('Bandomasis renginys be laiko');
   await page.goto('/renginiai/');

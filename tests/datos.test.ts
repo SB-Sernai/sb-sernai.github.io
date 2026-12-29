@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arData, dienaKada, ilgaData, metaiMenuo, pirmadienis, pridetiDienu, savaitesDiena, siandienLietuvoje } from '../src/lib/datos.ts';
+import { arData, dienaKada, ilgaData, metaiMenuo, pridetiDienu, savaitesDiena, siandienLietuvoje } from '../src/lib/datos.ts';
 import { failoDydis, istrauka, nuotrauku, tarpai } from '../src/lib/tekstas.ts';
 import { telefonas } from '../src/lib/telefonas.ts';
 
@@ -18,8 +18,6 @@ test('datų veiksmai per mėnesių, metų ir laiko persukimo ribas', () => {
   assert.equal(pridetiDienu('2026-10-24', 2), '2026-10-26');
   assert.equal(savaitesDiena('2026-07-27'), 0);
   assert.equal(savaitesDiena('2027-01-03'), 6);
-  assert.equal(pirmadienis('2027-01-03'), '2026-12-28');
-  assert.equal(pirmadienis('2026-12-28'), '2026-12-28');
   assert.ok(arData('2028-02-29'));
   assert.ok(!arData('2027-02-29'));
   assert.ok(!arData('2027-1-5'));
