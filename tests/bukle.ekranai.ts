@@ -68,6 +68,14 @@ test.describe('būklės puslapis', () => {
     await expect(page.locator('[data-isvada]')).toContainText('nepavyko patikrinti');
   });
 
+  test('„GitHub“ vėluoja – talpa rodoma nelaukiant', async ({ page }) => {
+    await apsimesti(page, busena(0.13));
+    await page.route('https://api.github.com/**', () => { /* neatsako */ });
+    await page.goto('/admin/bukle/');
+    await expect(page.locator('[data-uzimta]')).toHaveText('Užimta 127 MB iš 980 MB (13 %).');
+    await expect(page.locator('[data-isvada]')).toHaveText('Tikrinama…');
+  });
+
   test('talpos duomenų nėra – kita vis tiek rodoma', async ({ page }) => {
     await apsimesti(page, null);
     await page.goto('/admin/bukle/');

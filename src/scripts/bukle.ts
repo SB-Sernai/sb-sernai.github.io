@@ -58,8 +58,11 @@ async function busenosFailas(): Promise<Busena> {
 }
 
 async function pagrindinis(): Promise<void> {
+  const failas = busenosFailas().catch((e: unknown) => void console.warn(e));
+  // Talpa parodoma iškart, nelaukiant „GitHub“; jo atsakymas būseną gali tik pabloginti
+  void failas.then((b) => { if (b) talpa(b, talposBusena(b.dydziai.is_viso, b.riba)); });
   const [b, p, s] = await Promise.all([
-    busenosFailas().catch((e: unknown) => void console.warn(e)),
+    failas,
     publikavimas(imtiIsGithub).catch((e: unknown) => void console.warn(e)),
     savaitinisDarbas(imtiIsGithub).catch((e: unknown) => void console.warn(e)),
   ]);
