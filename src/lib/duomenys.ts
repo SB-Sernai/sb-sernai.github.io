@@ -29,7 +29,7 @@ export const atliekuRusys = (): Rusis[] => skaityti('atlieku-rusys.yml', z.objec
 })).rusys;
 
 export const atliekuNustatymai = () => skaityti('atliekos.yml', z.object({
-  automatinis_atnaujinimas: taip(true), vietove: tekstas, pastabos: tekstai,
+  automatinis_atnaujinimas: taip(true), vietove: tekstas, priminimas: tekstas, pastabos: tekstai,
 }));
 
 /** Kada grafikas paskutinį kartą sutikrintas su šaltiniu. Failą po pirmos sėkmingos patikros sukuria importas;

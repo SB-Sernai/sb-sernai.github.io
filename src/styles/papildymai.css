@@ -19,6 +19,11 @@ html:not(.js) .nav-toggle { display: none; }
 .day.is-holiday :is(.day__name, .day__num), .day__holiday { color: var(--svarbu); }
 .day__holiday { flex-basis: 100%; font-size: var(--t-sm); font-weight: 600; line-height: 1.3; }
 
+/* Priminimas išvežimo išvakarėse – atskira eilutė po sakiniu, mažesnė už patį faktą. Būsenos juostelėje – paskutinis
+   stulpelis: telefone jis yra vienintelis */
+.week__fact .reminder { font-size: var(--t-md); font-weight: 400; }
+.status .reminder { grid-column: -2 / -1; }
+
 
 /* „Tel. +370 …“ į kitą eilutę keliama visa kartu. Laužoma tik tada, kai netelpa į visą plotį (tekstą labai
    padidinus), todėl puslapis ir tada neslenka į šoną */

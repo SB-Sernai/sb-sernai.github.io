@@ -3,7 +3,7 @@
 import {
   MENESIAI_KO, dalys, didzioji, dienaKada, dienosVardas, menesioDiena, pridetiDienu, savaitesDiena, type Iso,
 } from './datos.ts';
-import { artimiausioSakinys, isvezimai, type IsvezimoDatos, type Rusis } from './atliekos.ts';
+import { artimiausias, artimiausioSakinys, isvezimai, type IsvezimoDatos, type Rusis } from './atliekos.ts';
 import { sventes } from './sventes.ts';
 import { html, tarpai } from './tekstas.ts';
 
@@ -27,6 +27,8 @@ export interface LentosDuomenys {
   galioja: { nuo: Iso; iki: Iso };
   rusys: Pick<Rusis, 'id' | 'zymoje'>[];
   datos: IsvezimoDatos;
+  /** Ką padaryti išvežimo išvakarėse; tuščias – nerodoma. */
+  priminimas: string;
   vanduo: Vanduo;
   renginiai: LentosRenginys[];
 }
@@ -114,6 +116,10 @@ export function vandensBusena(v: Vanduo, siandien: Iso): { etikete: string; reik
 
 export const isvezimoSakinys = (d: LentosDuomenys, siandien: Iso): string =>
   artimiausioSakinys(d.datos, d.rusys, siandien);
+
+/** Priminimas po artimiausio išvežimo sakiniu – tik kai išvežimas rytoj. */
+export const isvezimoPriminimas = (d: LentosDuomenys, siandien: Iso): string =>
+  (artimiausias(d.datos, d.rusys, siandien)?.data === pridetiDienu(siandien, 1) ? tarpai(d.priminimas) : '');
 
 function dienosHtml(d: Diena): string {
   const klases = ['day', d.siandien && 'is-today', d.raudona && 'is-holiday'].filter(Boolean).join(' ');

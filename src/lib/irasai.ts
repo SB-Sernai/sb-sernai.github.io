@@ -6,7 +6,7 @@ import { getCollection, type CollectionEntry, type CollectionKey } from 'astro:c
 import { SIANDIEN, TURINYS, VIESAS, ispeti } from './aplinka.ts';
 import { metuDatos, sujungti, type IsvezimoDatos } from './atliekos.ts';
 import { pridetiDienu, type Iso } from './datos.ts';
-import { atliekuRusys, vanduo } from './duomenys.ts';
+import { atliekuNustatymai, atliekuRusys, vanduo } from './duomenys.ts';
 import { atkoduoti } from './publikuojami-dokumentai.ts';
 import { galiojimas, type LentosDuomenys, type LentosRenginys } from './savaite.ts';
 import { istrauka, tarpai } from './tekstas.ts';
@@ -151,6 +151,7 @@ export async function lentosDuomenys(): Promise<LentosDuomenys> {
     galioja,
     rusys: atliekuRusys().map(({ id, zymoje }) => ({ id, zymoje })),
     datos: Object.fromEntries(Object.entries(visos).map(([id, datos]) => [id, datos.filter((d) => d >= nuo)])),
+    priminimas: atliekuNustatymai().priminimas,
     vanduo: { sezonas, pastaba, dienos },
     renginiai: (await renginiai()).visi.filter((r) => r.data.data >= nuo).map((r): LentosRenginys => ({
       data: r.data.data,

@@ -9,7 +9,7 @@
 import { savaitesDiena, type Iso } from '../lib/datos.ts';
 import { artimiausias } from '../lib/atliekos.ts';
 import {
-  isvezimoSakinys, pakanka, savaite, savaitesHtml, siandienosTekstas, vandensBusena, vanduoSiandien, type LentosDuomenys,
+  isvezimoPriminimas, isvezimoSakinys, pakanka, savaite, savaitesHtml, siandienosTekstas, vandensBusena, vanduoSiandien, type LentosDuomenys,
 } from '../lib/savaite.ts';
 import { bandymas, rodomaDiena } from './siandien.ts';
 
@@ -40,6 +40,9 @@ function lenta(d: LentosDuomenys | null, siandien: Iso): void {
 
   tekstas('[data-siandien]', siandienosTekstas(siandien));
   tekstas('[data-isvezimas]', isvezimoSakinys(d, siandien));
+  const priminimas = isvezimoPriminimas(d, siandien);
+  tekstas('[data-priminimas]', priminimas);
+  for (const e of visi('[data-priminimas]')) e.hidden = !priminimas;
   tekstas('[data-vanduo]', vanduoSiandien(d.vanduo, siandien));
   const busena = vandensBusena(d.vanduo, siandien);
   tekstas('[data-vanduo-etikete]', busena.etikete);
