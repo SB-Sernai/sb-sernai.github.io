@@ -8,7 +8,7 @@ import Telefonas from '../components/Telefonas.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { kontaktai, svetaine } from '../lib/duomenys.ts';
 import { albumai, lentosDuomenys, naujienos, renginiai } from '../lib/irasai.ts';
-import { didzioji } from '../lib/datos.ts';
+import { didzioji, metaiMenuo } from '../lib/datos.ts';
 import { DIDESNES } from '../lib/nuotraukos.ts';
 import { tarpai, trumposPareigos } from '../lib/tekstas.ts';
 
@@ -63,7 +63,7 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
           <a class="section__all" href="/naujienos/">Visos naujienos</a>
         </div>
         {naujausios.length
-          ? <ul>{naujausios.map((n, i) => <NaujienosIrasas naujiena={n} pirma={i === 0} />)}</ul>
+          ? <ul>{naujausios.map((n) => <NaujienosIrasas naujiena={n} />)}</ul>
           : <p class="empty">Naujienų dar nėra.</p>}
       </div>
       <div>
@@ -116,14 +116,18 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
           <a class="section__all" href="/galerija/">Visi albumai</a>
         </div>
         {albumas
-          ? <div class:list={['gallery-grid', nuotraukos.length > 1 ? 'gallery-grid--teaser' : 'gallery-grid--one']}>
-              {nuotraukos.map((n) => (
-                <figure class="photo">
+          ? <Fragment>
+              <div class="album-head">
+                <h3 class="album__title"><a href={albumas.adresas}>{albumas.pavadinimas}</a></h3>
+                <p class="album__meta">{metaiMenuo(albumas.data)}</p>
+              </div>
+              {/* Aprašai nerodomi: su jais to paties albumo nuotraukos atrodė kaip atskiri albumai */}
+              <div class:list={['gallery-grid', nuotraukos.length > 1 ? 'gallery-grid--teaser' : 'gallery-grid--one']}>
+                {nuotraukos.map((n) => (
                   <a class="photo__link" href={albumas.adresas}><Nuotrauka vaizdas={n.vaizdas} alt={n.aprasymas || `Albumo „${albumas.pavadinimas}“ nuotrauka`} class="photo__img" sizes="(max-width: 62rem) 45vw, 20rem" plociai={DIDESNES} /></a>
-                  {n.aprasymas && <figcaption class="photo__cap">{n.aprasymas}</figcaption>}
-                </figure>
-              ))}
-            </div>
+                ))}
+              </div>
+            </Fragment>
           : <p class="empty">Nuotraukų dar nėra.</p>}
       </div>
       {facebook_rodyti && <Facebook />}

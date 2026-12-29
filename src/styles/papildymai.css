@@ -92,6 +92,8 @@ h1, h2, h3, h4, .day__num, .event__day, .site-footer__title { font-variant-numer
 .gallery-grid--one { grid-template-columns: minmax(0, 26rem); }
 .photo { align-content: start; }
 .photo__link { display: block; }
+/* Pradžios puslapyje virš nuotraukų – albumo pavadinimas */
+.album-head { margin-bottom: var(--s-3); }
 .photo__img { height: auto; }
 
 /* Nuotraukų peržiūros langas */
