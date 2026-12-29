@@ -1,17 +1,17 @@
-name: Naktinis atnaujinimas
+name: Savaitinis atnaujinimas
 
-# Svetainė perkuriama kasnakt, kad rodytų teisingą dieną ir be „JavaScript“. Atliekų grafikas šaltinyje
-# tikrinamas tik pirmadienio naktį; tai pagal plano eilutę nusprendžia scripts/ar-tikrinti-grafika.mjs.
+# Kartą per savaitę patikrinamas atliekų grafikas ir svetainė sukuriama iš naujo. Teisingai dienai rodyti
+# perkurti nereikia: ją nustato lankytojo naršyklė (src/scripts/diena.ts).
+#
+# Failo vardas likęs iš tada, kai darbas buvo vykdomas kasnakt. Jo nekeisti: „GitHub“ pervadintą failą
+# laikytų nauju darbu, o senasis liktų sąraše.
 #
 # Atskirai nuo deploy.yml: po 60 dienų be pakeitimų viešoje repozitorijoje „GitHub“ išjungia
 # visą darbą, kuriame yra „schedule“, – ir jo „push“ dalį. Jei planas būtų deploy.yml faile, po ramios
 # žiemos išsaugotas turinys nebebūtų publikuojamas. Išjungtą šį darbą vėl įjungia deploy.yml
 on:
-  # Vieną kartą per naktį, iškart po vidurnakčio Lietuvos laiku. Eilutes keisti kartu su skriptu
   schedule:
-    - cron: '10 0 * * 1' # pirmadienį – su grafiko patikra
-      timezone: Europe/Vilnius
-    - cron: '10 0 * * 0,2-6' # kitomis dienomis – be jos
+    - cron: '10 0 * * 1' # naktį iš sekmadienio į pirmadienį, 00:10
       timezone: Europe/Vilnius
   # Paleidus ranka, grafikas tikrinamas visada
   workflow_dispatch:

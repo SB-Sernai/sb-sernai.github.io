@@ -3,47 +3,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import YAML from 'yaml';
-import { PLANAS_BE_PATIKROS, PLANAS_SU_PATIKRA, arTikrinti } from '../scripts/ar-tikrinti-grafika.mjs';
+import { arTikrinti } from '../scripts/ar-tikrinti-grafika.mjs';
 import { grafikoData } from '../src/lib/atliekos.ts';
 
-const PIRMADIENIS = '2027-01-04';
-const ANTRADIENIS = '2027-01-05';
-
-test('pagal planą grafikas tikrinamas tik pirmadienio paleidime, kad ir kiek jis vėluotų', () => {
-  assert.equal(arTikrinti({ ivykis: 'schedule', planas: PLANAS_SU_PATIKRA, siandien: PIRMADIENIS }).tikrinti, true);
-  assert.equal(arTikrinti({ ivykis: 'schedule', planas: PLANAS_SU_PATIKRA, siandien: ANTRADIENIS }).tikrinti, true);
-  const kita = arTikrinti({ ivykis: 'schedule', planas: PLANAS_BE_PATIKROS, siandien: ANTRADIENIS });
-  assert.equal(kita.tikrinti, false);
-  assert.match(kita.priezastis, /^Šiąnakt grafikas netikrinamas\. Tikrinama kartą per savaitę, pirmadienio naktį\.$/);
-  assert.equal(arTikrinti({ ivykis: 'schedule', planas: PLANAS_BE_PATIKROS, siandien: PIRMADIENIS }).tikrinti, false);
-});
-
-test('neatpažinus plano eilutės, lemia savaitės diena Lietuvoje', () => {
-  for (const planas of ['', 'kitokia']) {
-    assert.equal(arTikrinti({ ivykis: 'schedule', planas, siandien: PIRMADIENIS }).tikrinti, true);
-    assert.equal(arTikrinti({ ivykis: 'schedule', planas, siandien: ANTRADIENIS }).tikrinti, false);
-  }
-});
-
-test('ranka paleistas darbas grafiką tikrina visada, siuntimas – tik pasikeitus atliekos.yml', () => {
-  assert.equal(arTikrinti({ ivykis: 'workflow_dispatch', siandien: ANTRADIENIS }).tikrinti, true);
-  assert.equal(arTikrinti({ ivykis: 'push', pakeista: 'taip', siandien: ANTRADIENIS }).tikrinti, true);
+test('planinis ir ranka paleistas darbas grafiką tikrina visada, siuntimas – tik pasikeitus atliekos.yml', () => {
+  assert.equal(arTikrinti({ ivykis: 'schedule' }).tikrinti, true);
+  assert.equal(arTikrinti({ ivykis: 'workflow_dispatch' }).tikrinti, true);
+  assert.equal(arTikrinti({ ivykis: 'push', pakeista: 'taip' }).tikrinti, true);
   for (const pakeista of ['ne', '']) {
-    const r = arTikrinti({ ivykis: 'push', pakeista, siandien: PIRMADIENIS });
+    const r = arTikrinti({ ivykis: 'push', pakeista });
     assert.equal(r.tikrinti, false);
     assert.match(r.priezastis, /^Grafikas netikrinamas, nes /);
   }
 });
 
-test('naktinis.yml: kiekvieną naktį vienas paleidimas Lietuvos laiku, eilutės sutampa su skriptu', () => {
-  const planas: { cron: string; timezone: string }[] = YAML.parse(readFileSync('.github/workflows/naktinis.yml', 'utf8')).on.schedule;
-  assert.deepEqual(planas.map((p) => p.cron), [PLANAS_SU_PATIKRA, PLANAS_BE_PATIKROS]);
-  for (const p of planas) assert.equal(p.timezone, 'Europe/Vilnius');
-  const dienos = planas.flatMap((p) => (p.cron.split(' ')[4] ?? '').split(',')).flatMap((d) => {
-    const [nuo = 0, iki = nuo] = d.split('-').map(Number);
-    return Array.from({ length: iki - nuo + 1 }, (_, i) => nuo + i);
-  });
-  assert.deepEqual(dienos.sort(), [0, 1, 2, 3, 4, 5, 6]);
+test('naktinis.yml: vienas paleidimas per savaitę, pirmadienį 00:10 Lietuvos laiku', () => {
+  const planas: unknown = YAML.parse(readFileSync('.github/workflows/naktinis.yml', 'utf8')).on.schedule;
+  assert.deepEqual(planas, [{ cron: '10 0 * * 1', timezone: 'Europe/Vilnius' }]);
 });
 
 test('šaltinio eilutės data: automatiniam grafikui – vėliausia patikra, ranka tvarkomam – duomenų data', () => {
