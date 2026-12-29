@@ -6,6 +6,6 @@ saltinis: svetaine
 fb_nuoroda: ''
 ---
 
-Laistymo sezonas oficialiai baigiamas šį sekmadienį, rugsėjo 14 d.
+Laistymo sezonas oficialiai baigiamas rugsėjo 14 d.
 
 Nuo rugsėjo 15 d. santechnikai tikrins trasas — prašome užtikrinti laisvą patekimą prie vamzdžių.
