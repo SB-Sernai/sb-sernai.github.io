@@ -409,6 +409,7 @@ collection_groups:
           - { name: aprasas, label: Svetainės aprašymas paieškos sistemoms, widget: text }
           - { name: savaites_tekstas, label: Sakinys šalia antraštės „Ši savaitė bendrijoje“, widget: text, required: false }
           - { name: facebook_rodyti, label: Rodyti „Facebook“ bloką, widget: boolean, required: false, default: true }
+          - { name: domenas_iki, label: Domenas apmokėtas iki, widget: datetime, type: date, format: YYYY-MM-DD, hint: "Data, iki kurios apmokėtas domenas sbsernai.lt. Pratęsus – pataisykite. Likus mėnesiui svetainė primins laišku." }
   - name: kiti-puslapiai
     label: Kiti puslapiai
     collections:

@@ -13,13 +13,17 @@ on:
   schedule:
     - cron: '10 0 * * 1' # naktį iš sekmadienio į pirmadienį, 00:10
       timezone: Europe/Vilnius
-  # Paleidus ranka, grafikas tikrinamas visada
+  # Paleidus ranka, grafikas tikrinamas visada, išskyrus talpos bandymą
   workflow_dispatch:
     inputs:
       bandymas:
-        description: 'Bandymas: apsimesti, kad gargzdusvara.eu neveikia (darbas bus raudonas, ateis laiškas)'
-        type: boolean
-        default: false
+        description: 'Bandymas – apsimesti, kad… (darbas bus raudonas, ateis laiškas)'
+        type: choice
+        options:
+          - ne
+          - grafikas neveikia
+          - talpa viršyta
+        default: ne
 
 jobs:
   svetaine:
@@ -31,4 +35,4 @@ jobs:
       actions: write
     uses: ./.github/workflows/deploy.yml
     with:
-      bandymas: ${{ inputs.bandymas || false }}
+      bandymas: ${{ inputs.bandymas || 'ne' }}

@@ -78,5 +78,11 @@ export function kontaktai() {
 }
 
 export const svetaine = () => skaityti('svetaine.yml', z.object({
-  aprasas: tekstas, savaites_tekstas: tekstas, facebook_rodyti: taip(true),
+  aprasas: tekstas, savaites_tekstas: tekstas, facebook_rodyti: taip(true), domenas_iki: tekstas,
 }));
+
+/** „Sveltia CMS“ versija – iš katalogo vardo, kurį nurodo administravimo puslapis. */
+export function cmsVersija(): string | null {
+  const html = path.resolve('public/admin/index.html');
+  return existsSync(html) ? /sveltia-cms-(\d+\.\d+\.\d+)\//.exec(readFileSync(html, 'utf8'))?.[1] ?? null : null;
+}

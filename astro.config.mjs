@@ -6,6 +6,8 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { iterpiamasSkriptas } from './src/lib/iterpiamas-skriptas.ts';
 import { STRAIPSNIO } from './src/lib/nuotraukos.ts';
 import { pasalintiNenaudojamus, pranesimas } from './src/lib/publikuojami-dokumentai.ts';
+import { mb } from './src/lib/bukle.ts';
+import { dabartinisIrasas, papildytiBusena } from './src/lib/talpa.ts';
 import { tarpai } from './src/lib/tekstas.ts';
 
 /* Bandomajam kūrimui (tests/) turinys, viešas katalogas ir rezultatas imami iš kitur */
@@ -49,6 +51,19 @@ const tikNaudojamiDokumentai = () => {
   };
 };
 
+/** Pabaigoje – kiek vietos užima svetainė (admin/busena.json). Turi būti paskutinė: skaičiuojamas galutinis dist/.
+    Ar telpa, sprendžia ne kūrimas, o scripts/talpa.mjs: kūrimui nepavykus, „Actions“ neišsaugotų nuotraukų podėlio. */
+const svetainesTalpa = () => ({
+  name: 'svetaines-talpa',
+  hooks: {
+    'astro:build:done': ({ dir }) => {
+      // performance.now() – laikas nuo „Astro“ paleidimo
+      const { dydziai: d } = papildytiBusena(fileURLToPath(dir), dabartinisIrasas(), performance.now() / 1000);
+      console.log(`[talpa] ${mb(d.is_viso)}: nuotraukos ${mb(d.nuotraukos)}, dokumentai ${mb(d.dokumentai)}, svetainė ${mb(d.svetaine)}`);
+    },
+  },
+});
+
 export default defineConfig({
   site: 'https://sbsernai.lt',
   output: 'static',
@@ -56,7 +71,7 @@ export default defineConfig({
   build: { format: 'directory' },
   publicDir: process.env.SB_VIESAS ?? './public',
   ...(bandymas ? { outDir: `./.bandymai/${bandymas}`, cacheDir: `./.bandymai/podelis-${bandymas}` } : {}),
-  integrations: [sitemap(), tikNaudojamiDokumentai()],
+  integrations: [sitemap(), tikNaudojamiDokumentai(), svetainesTalpa()],
   // Nuotraukoms tekste (jas apdoroja pats „Astro“) – tie patys dydžiai kaip straipsnio nuotraukai
   image: { layout: 'constrained', breakpoints: STRAIPSNIO },
   markdown: {

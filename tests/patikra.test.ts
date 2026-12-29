@@ -17,6 +17,12 @@ test('planinis ir ranka paleistas darbas grafiką tikrina visada, siuntimas – 
   }
 });
 
+test('bandant grafikas tikrinamas tik apsimetant, kad jis neveikia', () => {
+  assert.equal(arTikrinti({ ivykis: 'workflow_dispatch', bandymas: 'ne' }).tikrinti, true);
+  assert.equal(arTikrinti({ ivykis: 'workflow_dispatch', bandymas: 'grafikas neveikia' }).tikrinti, true);
+  assert.equal(arTikrinti({ ivykis: 'workflow_dispatch', bandymas: 'talpa viršyta' }).tikrinti, false);
+});
+
 test('naktinis.yml: vienas paleidimas per savaitę, pirmadienį 00:10 Lietuvos laiku', () => {
   const planas: unknown = YAML.parse(readFileSync('.github/workflows/naktinis.yml', 'utf8')).on.schedule;
   assert.deepEqual(planas, [{ cron: '10 0 * * 1', timezone: 'Europe/Vilnius' }]);

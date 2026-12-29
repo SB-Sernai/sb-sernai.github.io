@@ -10,9 +10,9 @@ on:
   workflow_call:
     inputs:
       bandymas:
-        description: Apsimesti, kad atliekų grafiko šaltinis neveikia
-        type: boolean
-        default: false
+        description: ne | grafikas neveikia | talpa viršyta (žr. naktinis.yml)
+        type: string
+        default: ne
 
 # Vienu metu vykdomas tik vienas publikavimas; pradėtas darbas nenutraukiamas.
 # queue: max – laukiantys darbai neatšaukiami: kitaip greitai išsaugojus dar ką nors
@@ -26,14 +26,19 @@ jobs:
   kurimas:
     name: Kūrimas
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Keičiant pataisyti ir LAIKO_RIBA faile src/lib/bukle.ts
+    timeout-minutes: 30
     permissions:
       contents: write # atnaujintam atliekų grafikui įrašyti
     outputs: # darbui „Atliekų grafiko patikra“
       importas: ${{ steps.importas.outcome }}
       klaidos: ${{ steps.importas.outputs.klaidos }}
       irasymas: ${{ steps.irasymas.outcome }}
+      ispejimai: ${{ steps.talpa.outputs.ispejimai }}
     steps:
+      - name: Darbo pradžia
+        run: echo "SB_DARBO_PRADZIA=$(date +%s)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v7
         with:
           ref: main
@@ -59,6 +64,7 @@ jobs:
         env:
           PRIES: ${{ github.event.before }}
           PO: ${{ github.sha }}
+          BANDYMAS: ${{ inputs.bandymas }}
         run: |
           pakeista=
           if [ "$GITHUB_EVENT_NAME" = push ] && git fetch --quiet --depth=1 origin "$PRIES" "$PO"; then
@@ -73,7 +79,7 @@ jobs:
         if: steps.sprendimas.outputs.tikrinti == 'taip'
         continue-on-error: true
         env:
-          SB_GRAFIKO_ADRESAS: ${{ inputs.bandymas && 'https://neveikia.invalid/' || '' }}
+          SB_GRAFIKO_ADRESAS: ${{ inputs.bandymas == 'grafikas neveikia' && 'https://neveikia.invalid/' || '' }}
         run: node scripts/atnaujinti-atlieku-grafika.mjs
 
       # Įrašas siunčiamas su GITHUB_TOKEN, todėl nei naujo publikavimo, nei patikros nesukelia.
@@ -99,8 +105,27 @@ jobs:
           echo '::warning title=Atliekų grafikas::Atnaujinto grafiko nepavyko įrašyti į repozitoriją'
           exit 1
 
+      # Kada grafikas paskutinį kartą tikrintas ir ar pavyko, žinoma tik iš ankstesnės publikuotos būklės:
+      # patikra vyksta ne per kiekvieną kūrimą. Nepavykus atsisiųsti – lieka data iš repozitorijos
+      - name: Ankstesnė svetainės būklė
+        env:
+          PATIKRA: ${{ steps.importas.outcome }}
+        run: |
+          failas="$RUNNER_TEMP/ankstesne-busena.json"
+          curl --silent --show-error --fail --location --max-time 15 --output "$failas" "https://sbsernai.lt/admin/busena.json?$GITHUB_RUN_ID" || rm -f "$failas"
+          echo "SB_ANKSTESNE_BUSENA=$failas" >> "$GITHUB_ENV"
+          echo "SB_GRAFIKO_PATIKRA=$PATIKRA" >> "$GITHUB_ENV"
+
+      # Nuotraukų podėlį („Save Astro cache“) šis veiksmas išsaugo iškart po sėkmingo kūrimo
       - name: Svetainės kūrimas
         uses: withastro/action@v6
+
+      # Viršijus ribą, darbas čia baigiasi klaida ir „Publikavimas“ nevykdomas – lankytojams lieka ankstesnė versija
+      - name: Ar svetainė telpa
+        id: talpa
+        env:
+          SB_TALPOS_RIBA: ${{ inputs.bandymas == 'talpa viršyta' && '1000000' || '' }}
+        run: node scripts/talpa.mjs
 
   publikavimas:
     name: Publikavimas
@@ -156,7 +181,7 @@ jobs:
           KLAIDOS: ${{ needs.kurimas.outputs.klaidos }}
           IRASYMAS: ${{ needs.kurimas.outputs.irasymas }}
           PUBLIKAVIMAS: ${{ needs.publikavimas.result }}
-          BANDYMAS: ${{ inputs.bandymas }}
+          BANDYMAS: ${{ inputs.bandymas == 'grafikas neveikia' }}
           SARASAS: ${{ github.server_url }}/${{ github.repository }}/actions/workflows/naktinis.yml
         run: |
           kitas=$(TZ=Europe/Vilnius date -d 'next monday' +%F)
@@ -182,4 +207,22 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           # Santrauką „GitHub“ rodo tik prisijungus, o šį pranešimą – visiems
           echo "::error title=Atliekų grafiko patikra nepavyko::$busena Kitas bandymas – $kitas. Priežastis ir kaip patikrinti ranka – šio puslapio santraukoje (matoma prisijungus)"
+          exit 1
+
+  # Apie besibaigiančią vietą, per ilgą kūrimą ar domeno pabaigą primenama kartą per savaitę: planinis darbas po
+  # publikavimo pažymimas nepavykusiu, ir „GitHub“ išsiunčia laišką. Išsaugojimų darbai dėl to neraudonuoja
+  bukle:
+    name: Svetainės būklė
+    needs: [kurimas, publikavimas]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.publikavimas.result == 'success' && needs.kurimas.outputs.ispejimai != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Pranešti, kad reikia dėmesio
+        env:
+          ISPEJIMAI: ${{ needs.kurimas.outputs.ispejimai }}
+        run: |
+          printf '## Svetainei reikia dėmesio\n\n%s\n\nSvetainė veikia ir atnaujinama. Daugiau: [Svetainės būklė](https://sbsernai.lt/admin/bukle/)\n' "$ISPEJIMAI" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Svetainei reikia dėmesio::${ISPEJIMAI//'%'/%25} Svetainė veikia ir atnaujinama. Daugiau: https://sbsernai.lt/admin/bukle/"
           exit 1
