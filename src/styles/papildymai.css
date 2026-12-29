@@ -214,8 +214,10 @@ html:has(.lightbox[open]) { overflow: hidden; }
 .sheet { display: none; }
 
 @media (max-width: 48rem) {
-  /* „Naujienos“ ir „Visos naujienos“ 390 px ekrane telpa vienoje eilutėje */
-  .section__head { column-gap: var(--s-3); }
+  /* Telefone nuoroda („Visos naujienos“, „Visi renginiai“, „Visi albumai“) visada po antrašte.
+     Vienoje eilutėje ji tilpdavo ne visuose ekranuose (375 px – „Visi renginiai“ taip, „Visos naujienos“ ne),
+     todėl gretimi skyriai atrodė skirtingai */
+  .section__head { flex-direction: column; align-items: flex-start; }
   .pager { grid-template-columns: 1fr 1fr; }
   .pager__now { grid-column: 1 / -1; grid-row: 1; }
   .pager__prev { grid-column: 1; }
