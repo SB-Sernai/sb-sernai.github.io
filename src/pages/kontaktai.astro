@@ -16,7 +16,7 @@ const k = kontaktai();
             <div class="person">
               {a.pareigos && <p class="person__role">{a.pareigos}</p>}
               {a.vardas && <p class="person__name">{a.vardas}</p>}
-              {a.telefonas && <p><Telefonas numeris={a.telefonas} class="person__tel" /></p>}
+              {a.telefonas && <p class="person__phone"><Telefonas numeris={a.telefonas} class="person__tel" /></p>}
               {a.pastaba && <p class="person__note">{a.pastaba}</p>}
             </div>
           ))}
