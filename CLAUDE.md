@@ -20,14 +20,14 @@ Prieš siunčiant: `npm run build`. Pakeitus kodą ar išvaizdą – dar `npm ru
 
 ```
 src/content/      turinio kolekcijos (naujienos, renginiai, dokumentai, albumai, atlieku-grafikai, puslapiai)
-src/data/         nustatymai: atliekos, atlieku-rusys, vanduo, kontaktai, svetaine
+src/data/         nustatymai: atliekos, atlieku-rusys, vanduo, kontaktai, svetaine; atlieku-patikra – rašo importas
 src/content.config.ts   kolekcijų schemos
 src/lib/          logika be naršyklės ir be „Astro“ priklausomybių (išskyrus irasai.ts) – ją tikrina testai
 src/scripts/      naršyklės skriptai (visa svetainė veikia ir be jų)
 src/styles/       sernai.css – dizaino etalonas; papildymai.css – tai, ko etalone nėra; sriftai.css
 public/admin/     „Sveltia CMS“
 public/dokumentai/      įkelti PDF
-scripts/          importas, nuorodų patikra
+scripts/          grafiko importas ir sprendimas, ar šį kartą tikrinti; nuorodų patikra
 tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright“
 tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvotas)
 .github/workflows/  deploy.yml – testai, kūrimas, publikavimas; naktinis.yml – planas
@@ -57,12 +57,17 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 ## Atliekų grafikas
 
-- `scripts/atnaujinti-atlieku-grafika.mjs` paleidžiamas kasnakt ir ranka paleidus darbą. Siunčiant pakeitimus (`push`) – tik jei tame siuntime pasikeitė `src/data/atliekos.yml` (lyginama siuntimo pradžia su pabaiga, todėl įrašų gali būti keli).
+- Svetainė perkuriama kasnakt, bet į gargzdusvara.eu kreipiamasi tik kartą per savaitę – pirmadienio (iš sekmadienio į pirmadienį) paleidime, ranka paleidus darbą ir siuntimu (`push`) pakeitus `src/data/atliekos.yml` (lyginama siuntimo pradžia su pabaiga, todėl įrašų gali būti keli). Sprendžia `scripts/ar-tikrinti-grafika.mjs`; jo plano eilutės turi sutapti su `naktinis.yml` – tai tikrina testas.
 - Administratorius patikrinimo paprašo nustatymų lauku `patikrinti_dabar`: „Now“ → „Save“. Reikšmės niekas neskaito, svarbus tik failo pasikeitimas.
-- Importo įrašas siunčiamas su `GITHUB_TOKEN` ir keičia tik `src/content/atlieku-grafikai`, todėl ciklo nesukelia.
-- Skriptas visada baigia sėkmingai. Turimų duomenų neperrašo, jei rūšies užklausa nepavyko, datų negauta arba einamiesiems ar būsimiems metams jų perpus mažiau. Praėję metai – archyvas.
+- Importo įrašas siunčiamas su `GITHUB_TOKEN` ir keičia tik `src/content/atlieku-grafikai` ir `src/data/atlieku-patikra.yml`, todėl ciklo nesukelia.
+- Turimų duomenų importas neperrašo, jei rūšies užklausa nepavyko, datų negauta arba einamiesiems ar būsimiems metams jų perpus mažiau. Praėję metai – archyvas.
+- Nesulaukus suprantamo atsakymo (ryšys, laikas, HTTP klaida, ne JSON) užklausa kartojama iki 2 kartų, o kitų rūšių nebeklausiama – blogiausiu atveju 3 užklausos. Pati patikra niekur nekartojama: kitas bandymas – kitą pirmadienį arba paprašius.
+- Nepavykus patikrai (skripto išėjimo kodas 1) arba grafiko įrašymui, svetainė publikuojama, o po to darbas „Atliekų grafiko patikra“ (`deploy.yml` gale) paleidimą padaro raudoną – „GitHub“ išsiunčia laišką. Todėl nesėkme laikyti tik tai, ką kažkas turi sutvarkyti; būsena, galinti kartotis kas savaitę be gedimo, rašoma į `pastabos`: šaltinis nebeskelbia rūšies, kurios būsimų datų ir svetainėje nėra; naujų metų grafikas dar nepaskelbtas; kitų metų grafikas iš anksto suvestas ranka.
+- Jei šaltinis datų pagrįstai sumažino perpus ar nustojo skelbti rūšį, svetainėje dar turinčią būsimų datų: išjungti „Atnaujinti automatiškai“, pataisyti metų grafiką, vėl įjungti. Kita patikra sutaps, ir grafikas vėl taps automatinis.
+- `src/data/atlieku-patikra.yml` – paskutinės sėkmingos patikros data („Grafikas patikrintas …“). Įrašoma pasikeitus duomenims arba kai senesnė nei 28 d. Atskirame faile, kurio `/admin` nežino, kad išsaugant nustatymus nedingtų. Ranka tvarkomam grafikui rodoma „Duomenys atnaujinti …“.
+- Nesėkmę išbandyti nesikreipiant į šaltinį: „Naktinis atnaujinimas“ → „Run workflow“ → „Bandymas“ arba `SB_GRAFIKO_ADRESAS=https://neveikia.invalid/ npm run grafikas`.
 - Tipas `plastikas_popietius` šaltinyje parašytas su klaida – taip ir siunčiama.
-- Šaltinio neapkrauti: 4 užklausos per paleidimą, tik `vietove` iš nustatymų. Testai naudoja įrašytus atsakymus (`tests/pavyzdziai/`).
+- Šaltinio neapkrauti: 4 užklausos per patikrą, tik `vietove` iš nustatymų. Testai naudoja įrašytus atsakymus (`tests/pavyzdziai/`).
 - Išjungus „Atnaujinti automatiškai“, grafikas pildomas ranka per `/admin`.
 
 ## Išvaizda
@@ -83,12 +88,14 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Failų vietos: nuotraukos – tik įrašo kataloge (`folders: [entry]`), PDF – tik `public/dokumentai` (`folders: [field, global]`). Be šių nuostatų naujienos PDF patektų tarp nuotraukų.
 - Nuotraukos tekste – be antraštės ir nuorodos (`image_fields`): jas CMS rašo HTML žymomis, o tokių nuotraukų „Astro“ neapdoroja.
 - Išbandyti be prisijungimo: `npm run dev` → `/admin/index.html` → „Work with Local Repository“ (Chrome arba Edge); po bandymo pakeitimus atšaukti.
+- Įrašų žinutės: bendros (`backend.commit_messages`) skirtos vieno failo skiltims, kolekcijos naudoja savo (`&zinutes`). Vieno failo skilčiai `{{collection}}` virsta žodžiu „Failai“ naršyklės kalba, todėl ten jo nėra. Naujai kolekcijai pridėti `commit_messages: *zinutes`.
 - `papildymai.js` ranka išsaugotą metų grafiką pažymi `saltinis: rankinis`.
 
 ## Publikavimas
 
-- `deploy.yml` – `push` į `main`, rankinis paleidimas ir iškvietimas iš `naktinis.yml`. Eiga: testai → (jei reikia) atliekų grafikas → kūrimas → publikavimas.
-- `naktinis.yml` – kasnakt 21:10 ir 22:10 UTC (po vidurnakčio Lietuvos laiku vasarą ir žiemą) iškviečia `deploy.yml`.
+- `deploy.yml` – `push` į `main`, rankinis paleidimas ir iškvietimas iš `naktinis.yml`. Eiga: testai → (jei reikia) atliekų grafikas → kūrimas → publikavimas → (tik nepavykus grafiko patikrai) pažymėjimas nepavykusiu.
+- `naktinis.yml` – kasnakt 00:10 Lietuvos laiku (`timezone: Europe/Vilnius`) vieną kartą iškviečia `deploy.yml`. Dvi plano eilutės reikalingos tik tam, kad pirmadienio paleidimą būtų galima atpažinti (`github.event.schedule`). Iškviestas darbas mato iškvietėjo įvykį – `schedule`, ne `workflow_call`.
+- Laišką apie nepavykusį planinį darbą gauna tas, kas paskutinis keitė `cron` eilutę arba vėl įjungė išjungtą darbą. Todėl po to, kai `naktinis.yml` įjungia „Naktinio darbo patikra“ (tai daro „github-actions“, ne žmogus), jį verta ranka išjungti ir įjungti prisijungus kaip SB-Sernai.
 - `schedule` į `deploy.yml` nekelti. Po 60 dienų be veiklos „GitHub“ viešoje repozitorijoje išjungia visą darbą, kuriame yra `schedule`, tad po ramios žiemos nebeveiktų ir publikavimas išsaugojus. Išjungtą `naktinis.yml` po pirmo siuntimo vėl įjungia `deploy.yml` darbas „Naktinio darbo patikra“.
 - `queue: max` reikalingas: be jo laukiantis darbas atšaukiamas atsiradus naujesniam, ir prašymas patikrinti grafiką dingtų.
 - Siunčiama tik į `main`, niekada `--force`, prieš tai – `git pull --rebase`, nes turinį gali būti pakeitęs administratorius.

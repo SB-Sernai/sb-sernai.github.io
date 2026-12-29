@@ -8,10 +8,12 @@ backend:
   branch: main
   # skip_ci tyčia nenurodyta: kiekvienas išsaugojimas publikuojamas, o mygtukas yra vienas – „Save“
   auth_methods: [token]
+  # Vieno failo skilčių (Kontaktai, Vanduo, nustatymai) žinutės. {{collection}} čia netinka: vietoj skilties
+  # vardo CMS įrašo žodį „Failai“ redaktoriaus naršyklės kalba. Kolekcijos turi savo žinutes (&zinutes)
   commit_messages:
-    create: '{{collection}}: {{fields.pavadinimas | default(''{{slug}}'')}}'
-    update: '{{collection}} pakeista: {{fields.pavadinimas | default(''{{slug}}'')}}'
-    delete: '{{collection}} ištrinta: {{slug}}'
+    create: 'Duomenys sukurti: {{slug}}'
+    update: 'Duomenys pakeisti: {{slug}}'
+    delete: 'Duomenys ištrinti: {{slug}}'
     uploadMedia: 'Įkeltas failas: {{path}}'
     updateMedia: 'Pakeistas failo aprašas: {{path}}'
     deleteMedia: 'Ištrintas failas: {{path}}'
@@ -60,6 +62,10 @@ collections:
     description: Bendrijos naujienos ir svarbūs pranešimai. Išsaugota naujiena svetainėje atsiranda per kelias minutes.
     icon: newspaper
     folder: src/content/naujienos
+    commit_messages: &zinutes
+      create: '{{collection}}: {{fields.pavadinimas | default(''{{slug}}'')}}'
+      update: '{{collection}} pakeista: {{fields.pavadinimas | default(''{{slug}}'')}}'
+      delete: '{{collection}} ištrinta: {{slug}}'
     identifier_field: pavadinimas
     slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
     summary: '{{data}} – {{pavadinimas}}'
@@ -102,6 +108,7 @@ collections:
     description: Talkos, susirinkimai, šventės. Įvykę renginiai patys persikelia į skiltį „Įvykę“.
     icon: event
     folder: src/content/renginiai
+    commit_messages: *zinutes
     identifier_field: pavadinimas
     slug: { template: '{{fields.data | date(''YYYY-MM-DD'')}}-{{fields.pavadinimas}}', editable: false }
     summary: '{{data}} – {{pavadinimas}}'
@@ -127,6 +134,7 @@ collections:
     description: "PDF dokumentai nariams – įstatai, protokolai, blankai. Ištrynus dokumentą, jis dingsta iš svetainės; pats failas lieka skiltyje „Assets“, kol ištrinsite ir jį."
     icon: description
     folder: src/content/dokumentai
+    commit_messages: *zinutes
     extension: yml
     format: yaml
     identifier_field: pavadinimas
@@ -151,6 +159,7 @@ collections:
     description: Nuotraukos sumažinamos automatiškai – galite kelti tiesiai iš telefono.
     icon: photo_library
     folder: src/content/albumai
+    commit_messages: *zinutes
     extension: yml
     format: yaml
     identifier_field: pavadinimas
@@ -181,9 +190,13 @@ collection_groups:
       - name: atlieku-grafikai
         label: Metų grafikai
         label_singular: Metų grafikas
-        description: "Grafikas kasnakt atnaujinamas automatiškai iš „Gargždų švaros“. Norėdami patikrinti dabar, atidarykite „Atliekų grafiko nustatymai“ ir naudokite lauką „Patikrinti grafiką dabar“. Ranka pildykite tik tuose pačiuose nustatymuose išjungę automatinį atnaujinimą."
+        description: "Grafikas automatiškai pasitikrinamas „Gargždų švaros“ puslapyje kartą per savaitę, pirmadienio naktį. Norėdami patikrinti dabar, atidarykite „Atliekų grafiko nustatymai“ ir naudokite lauką „Patikrinti grafiką dabar“. Ranka pildykite tik tuose pačiuose nustatymuose išjungę automatinį atnaujinimą."
         icon: calendar_month
         folder: src/content/atlieku-grafikai
+        commit_messages:
+          create: '{{collection}}: {{slug}}'
+          update: '{{collection}} pakeista: {{slug}}'
+          delete: '{{collection}} ištrinta: {{slug}}'
         extension: yml
         format: yaml
         identifier_field: metai
@@ -336,8 +349,8 @@ collection_groups:
         file: src/data/atliekos.yml
         fields:
           # Reikšmės niekas neskaito: svarbu tik tai, kad failas pasikeičia – tada deploy.yml pasitikrina grafiką
-          - { name: patikrinti_dabar, label: Patikrinti grafiką dabar, widget: datetime, format: 'YYYY-MM-DD HH:mm', required: false, hint: "Paspauskite „Now“, tada viršuje „Save“. Per kelias minutes grafikas bus pasiimtas iš gargzdusvara.eu. Įprastai to daryti nereikia – grafikas pasitikrinamas kasnakt." }
-          - { name: automatinis_atnaujinimas, label: Atnaujinti automatiškai iš „Gargždų švaros“, widget: boolean, required: false, default: true, hint: "Kol įjungta, grafikas kasnakt pasitikrinamas gargzdusvara.eu puslapyje, o ranka įvesti pakeitimai perrašomi. Išjunkite, jei norite grafiką tvarkyti patys." }
+          - { name: patikrinti_dabar, label: Patikrinti grafiką dabar, widget: datetime, format: 'YYYY-MM-DD HH:mm', required: false, hint: "Paspauskite „Now“, tada viršuje „Save“. Per kelias minutes grafikas bus pasiimtas iš gargzdusvara.eu. Įprastai to daryti nereikia – grafikas pasitikrinamas kartą per savaitę, pirmadienio naktį. Kol „Atnaujinti automatiškai“ išjungta, šis laukas nieko nedaro." }
+          - { name: automatinis_atnaujinimas, label: Atnaujinti automatiškai iš „Gargždų švaros“, widget: boolean, required: false, default: true, hint: "Kol įjungta, grafikas kartą per savaitę, pirmadienio naktį, pasitikrinamas gargzdusvara.eu puslapyje, o ranka įvesti pakeitimai perrašomi. Išjunkite, jei norite grafiką tvarkyti patys." }
           - { name: vietove, label: Vietovė „Gargždų švaros“ sąraše, widget: string, hint: "Turi tiksliai sutapti su pavadinimu jų puslapyje, pvz.: Žiaukų k." }
           - { name: pastabos, label: Pastabos, label_singular: Pastaba, widget: list, required: false, hint: Rodomos po lentele ir spausdinamame grafike. }
 
@@ -405,6 +418,7 @@ collection_groups:
         description: Papildomi puslapiai, pvz., „Privatumas“. Puslapio adresas sudaromas iš pavadinimo.
         icon: article
         folder: src/content/puslapiai
+        commit_messages: *zinutes
         identifier_field: pavadinimas
         slug: { template: '{{fields.pavadinimas}}', editable: false }
         summary: '{{pavadinimas}}'
