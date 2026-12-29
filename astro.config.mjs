@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import { iterpiamasSkriptas } from './src/lib/iterpiamas-skriptas.ts';
+import { STRAIPSNIO } from './src/lib/nuotraukos.ts';
 import { pasalintiNenaudojamus, pranesimas } from './src/lib/publikuojami-dokumentai.ts';
 import { tarpai } from './src/lib/tekstas.ts';
 
@@ -56,7 +57,8 @@ export default defineConfig({
   publicDir: process.env.SB_VIESAS ?? './public',
   ...(bandymas ? { outDir: `./.bandymai/${bandymas}`, cacheDir: `./.bandymai/podelis-${bandymas}` } : {}),
   integrations: [sitemap(), tikNaudojamiDokumentai()],
-  image: { layout: 'constrained' },
+  // Nuotraukoms tekste (jas apdoroja pats „Astro“) – tie patys dydžiai kaip straipsnio nuotraukai
+  image: { layout: 'constrained', breakpoints: STRAIPSNIO },
   markdown: {
     processor: satteri({
       mdastPlugins: [praleistiDingusiasNuotraukas, neskaidomiTarpai],

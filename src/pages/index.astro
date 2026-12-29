@@ -8,6 +8,7 @@ import Maketas from '../layouts/Maketas.astro';
 import { kontaktai, svetaine } from '../lib/duomenys.ts';
 import { albumai, lentosDuomenys, naujienos, renginiai } from '../lib/irasai.ts';
 import { didzioji } from '../lib/datos.ts';
+import { DIDESNES } from '../lib/nuotraukos.ts';
 import { tarpai, trumposPareigos } from '../lib/tekstas.ts';
 import { telefonas } from '../lib/telefonas.ts';
 
@@ -118,7 +119,7 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
           ? <div class:list={['gallery-grid', nuotraukos.length > 1 ? 'gallery-grid--teaser' : 'gallery-grid--one']}>
               {nuotraukos.map((n) => (
                 <figure class="photo">
-                  <a class="photo__link" href={albumas.adresas}><Nuotrauka vaizdas={n.vaizdas} alt={n.aprasymas || `Albumo „${albumas.pavadinimas}“ nuotrauka`} class="photo__img" sizes="(max-width: 62rem) 45vw, 20rem" /></a>
+                  <a class="photo__link" href={albumas.adresas}><Nuotrauka vaizdas={n.vaizdas} alt={n.aprasymas || `Albumo „${albumas.pavadinimas}“ nuotrauka`} class="photo__img" sizes="(max-width: 62rem) 45vw, 20rem" plociai={DIDESNES} /></a>
                   {n.aprasymas && <figcaption class="photo__cap">{n.aprasymas}</figcaption>}
                 </figure>
               ))}

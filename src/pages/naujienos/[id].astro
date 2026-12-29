@@ -7,6 +7,7 @@ import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
 import Maketas from '../../layouts/Maketas.astro';
 import { ilgaData } from '../../lib/datos.ts';
 import { failas, naujienos, naujienosSantrauka, type Naujiena } from '../../lib/irasai.ts';
+import { straipsnio } from '../../lib/nuotraukos.ts';
 
 export async function getStaticPaths() {
   return (await naujienos()).map((n) => ({ params: { id: n.id }, props: { n } }));
@@ -17,7 +18,7 @@ const { pavadinimas, data, nuotrauka, nuotraukos_aprasymas, saltinis, fb_nuoroda
 const { Content } = await render(n);
 const priedai = n.data.priedai.flatMap((p) => failas(`naujienos/${n.id}`, p.pavadinimas, p.failas) ?? []);
 const bendrinimui = nuotrauka && nuotrauka.format !== 'svg'
-  ? (await getImage({ src: nuotrauka, width: Math.min(1200, nuotrauka.width), format: 'jpg' })).src : undefined;
+  ? (await getImage({ src: nuotrauka, width: Math.min(1200, nuotrauka.width), format: 'jpg', layout: 'none' })).src : undefined;
 ---
 <Maketas pavadinimas={pavadinimas} aprasas={naujienosSantrauka(n, 160)} straipsnioData={data} paveikslelis={bendrinimui}>
   <article>
@@ -29,7 +30,7 @@ const bendrinimui = nuotrauka && nuotrauka.format !== 'svg'
       <div class="wrap">
         {nuotrauka && (
           <figure class="article__photo">
-            <Nuotrauka vaizdas={nuotrauka} alt={nuotraukos_aprasymas ?? ''} sizes="(max-width: 48rem) 92vw, 40rem" widths={[400, 760, 1100, 1520]} skubi />
+            <Nuotrauka vaizdas={nuotrauka} alt={nuotraukos_aprasymas ?? ''} sizes="(max-width: 48rem) 92vw, 40rem" {...straipsnio(nuotrauka)} skubi />
           </figure>
         )}
         <div class="prose"><Content /></div>

@@ -5,6 +5,7 @@ import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
 import Maketas from '../../layouts/Maketas.astro';
 import { metaiMenuo } from '../../lib/datos.ts';
 import { albumai, type Albumas } from '../../lib/irasai.ts';
+import { perziuros } from '../../lib/nuotraukos.ts';
 import { nuotrauku } from '../../lib/tekstas.ts';
 
 export async function getStaticPaths() {
@@ -15,10 +16,10 @@ const { a } = Astro.props;
 const nuotraukos = await Promise.all(a.nuotraukos.map(async (n, i) => {
   const { vaizdas } = n;
   const alt = n.aprasymas || `${a.pavadinimas}, ${i + 1} nuotrauka`;
-  if (vaizdas.format === 'svg') return { ...n, alt, didele: vaizdas.src, srcset: undefined };
-  const plociai = [...new Set([800, 1200, 2000].map((w) => Math.min(w, vaizdas.width)))];
-  const variantai = await Promise.all(plociai.map(async (width) => ({ width, src: (await getImage({ src: vaizdas, width, format: 'webp' })).src })));
-  return { ...n, alt, didele: variantai.at(-1)?.src ?? vaizdas.src, srcset: variantai.map((x) => `${x.src} ${x.width}w`).join(', ') };
+  // Peržiūroje – pats įkeltas failas; platesniam nei įprasta dar kuriamas mažesnis dydis telefonams
+  const mazesni = await Promise.all(perziuros(vaizdas).map(async (width) =>
+    `${(await getImage({ src: vaizdas, width, format: 'webp', layout: 'none' })).src} ${width}w`));
+  return { ...n, alt, srcset: mazesni.length ? [...mazesni, `${vaizdas.src} ${vaizdas.width}w`].join(', ') : undefined };
 }));
 ---
 <Maketas pavadinimas={a.pavadinimas} aprasas={a.aprasymas ?? `Nuotraukų albumas „${a.pavadinimas}“, ${metaiMenuo(a.data)}: ${nuotrauku(a.nuotraukos.length)}.`}>
@@ -32,7 +33,7 @@ const nuotraukos = await Promise.all(a.nuotraukos.map(async (n, i) => {
         <div class="gallery-grid gallery-grid--photos">
           {nuotraukos.map((n, i) => (
             <figure class="photo">
-              <a class="photo__link" href={n.didele} data-nuotrauka data-srcset={n.srcset} data-aprasymas={n.aprasymas}>
+              <a class="photo__link" href={n.vaizdas.src} data-nuotrauka data-srcset={n.srcset} data-aprasymas={n.aprasymas}>
                 <Nuotrauka vaizdas={n.vaizdas} alt={n.alt} class="photo__img" sizes="(max-width: 40rem) 45vw, 20rem" skubi={i < 2} />
               </a>
               {n.aprasymas && <figcaption class="photo__cap">{n.aprasymas}</figcaption>}

@@ -5,6 +5,7 @@ import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
 import Maketas from '../../layouts/Maketas.astro';
 import { dienosVardas, ilgaData } from '../../lib/datos.ts';
 import { renginiai, type Renginys } from '../../lib/irasai.ts';
+import { straipsnio } from '../../lib/nuotraukos.ts';
 import { istrauka } from '../../lib/tekstas.ts';
 
 export async function getStaticPaths() {
@@ -28,7 +29,7 @@ const { Content } = await render(r);
       <div class="wrap">
         {nuotrauka && (
           <figure class="article__photo">
-            <Nuotrauka vaizdas={nuotrauka} alt="" sizes="(max-width: 48rem) 92vw, 40rem" widths={[400, 760, 1100, 1520]} skubi />
+            <Nuotrauka vaizdas={nuotrauka} alt="" sizes="(max-width: 48rem) 92vw, 40rem" {...straipsnio(nuotrauka)} skubi />
           </figure>
         )}
         <div class="prose"><Content /></div>

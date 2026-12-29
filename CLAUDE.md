@@ -38,7 +38,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 - Laukas keičiamas trijose vietose kartu: `src/content.config.ts` (arba `src/lib/duomenys.ts`), `public/admin/config.yml` ir jį rodantis puslapis.
 - Schemos tyčia atlaidžios: valdybos nario klaida neturi sustabdyti kūrimo. Netinkama reikšmė laikoma neįvesta, įrašas be pavadinimo ar datos, dingęs PDF ar nuotrauka praleidžiami, o apie tai įspėjama (`ispeti()`; „Actions“ lange – geltonas pranešimas).
-- Nuotraukos laikomos prie kolekcijos (`src/content/<kolekcija>/nuotraukos/`) ir sumažinamos kuriant. PDF – `public/dokumentai/`.
+- Nuotraukos laikomos prie kolekcijos (`src/content/<kolekcija>/nuotraukos/`), miniatiūros sukuriamos kuriant. PDF – `public/dokumentai/`.
 - Iš `public/dokumentai/` publikuojami tik failai, į kuriuos nurodo bent vienas sukurtas puslapis (sąrašas, priedas, nuoroda tekste). Kiti iš `dist/` pašalinami, o jų vardai išvedami „Actions“ lange (`src/lib/publikuojami-dokumentai.ts`). Taip ištrinto įrašo dokumentas nebeatsidaro tiesiogine nuoroda. Repozitorijoje failai lieka – ten jų automatiškai netrinti.
 - Naujienos ir renginio failo vardas – `YYYY-MM-DD-pavadinimas`; jis yra ir puslapio adresas, todėl vėliau nekeičiamas.
 - Laisvo puslapio (`puslapiai`) vardas negali sutapti su esamu skyriumi – toks praleidžiamas.
@@ -63,6 +63,13 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Paprasto Astro `<script>` tam nenaudoti: „Astro“ jį paverčia `type="module"`, o toks vykdomas tik perskaičius visą puslapį.
 - Kitą dieną pasižiūrėti galima taip: kūrimo režime `/?diena=2026-07-27&sezonas=taip`; kuriant – aplinkos kintamieji `SIANDIEN=2026-07-27 SEZONAS=taip` (tada diena užfiksuojama ir naršyklėje).
 - Iki kito kūrimo nepasikeičia tik smulkmenos, kurios dienos neteigia: metai poraštėje ir metai prie praėjusių metų renginių.
+
+## Nuotraukos
+
+- Koduojama kuo mažiau: nuo to priklauso ir kūrimo trukmė, ir užimama vieta. `/admin` nuotrauką sumažina iki 1600 px (kokybė 80), ir šis failas publikuojamas neperkoduotas – jis rodomas peržiūroje. Kuriant pridedamos tik miniatiūros. Dydžiai ir jų pagrindimas – `src/lib/nuotraukos.ts`.
+- `getImage()` kviesti tik su `layout: 'none'`: kitaip „Astro“ dėl bendros `constrained` nuostatos sukuria visą dydžių rinkinį. `<Image>` albumams nenaudoti – `Nuotrauka.astro`.
+- Išmatuota (2026-12-29, 1600 px nuotraukos): viena su miniatiūromis užima 279 KB, 1000 nuotraukų be podėlio sukuriama per 49 s, su podėliu – per 12 s. Pakeitus dydžius ar kokybę, permatuoti ir pataisyti `NUOTRAUKOS_KOEFICIENTAS` ir `NUOTRAUKOS_PEDSAKAS` (`src/lib/bukle.ts`).
+- Sukurtos miniatiūros tarp kūrimų laikomos „Actions“ podėlyje (`withastro/action`, išsaugoma iškart po sėkmingo kūrimo). „GitHub“ podėlį ištrina, jei jis nenaudotas 7 dienas arba visi viršija 10 GB – tada kitas kūrimas vieną kartą trunka ilgiau. Savaitinis darbas jį paprastai išlaiko gyvą; papildomų planinių darbų tam nekurti. `prebuild` trina tik turinio podėlį (`data-store.json`), ne nuotraukų.
 
 ## Atliekų grafikas
 

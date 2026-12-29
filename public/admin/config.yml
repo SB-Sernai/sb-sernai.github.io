@@ -39,7 +39,7 @@ media_libraries:
     slugify_filename: true
     transformations:
       # Telefonu darytos nuotraukos sumažinamos dar naršyklėje
-      raster_image: { format: webp, quality: 85, width: 2000, height: 2000 }
+      raster_image: { format: webp, quality: 80, width: 1600, height: 1600 }
 
 slug:
   encoding: ascii

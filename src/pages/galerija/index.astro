@@ -4,6 +4,7 @@ import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
 import Maketas from '../../layouts/Maketas.astro';
 import { metaiMenuo } from '../../lib/datos.ts';
 import { albumai } from '../../lib/irasai.ts';
+import { DIDESNES } from '../../lib/nuotraukos.ts';
 import { nuotrauku } from '../../lib/tekstas.ts';
 const visi = await albumai();
 ---
@@ -16,7 +17,7 @@ const visi = await albumai();
             {visi.map((a, i) => (
               <figure class="photo">
                 <a class="photo__link" href={a.adresas} tabindex="-1" aria-hidden="true">
-                  {a.nuotraukos[0] && <Nuotrauka vaizdas={a.nuotraukos[0].vaizdas} alt="" class="photo__img" sizes="(max-width: 40rem) 92vw, 20rem" skubi={i === 0} />}
+                  {a.nuotraukos[0] && <Nuotrauka vaizdas={a.nuotraukos[0].vaizdas} alt="" class="photo__img" sizes="(max-width: 40rem) 92vw, 20rem" plociai={DIDESNES} skubi={i === 0} />}
                 </a>
                 <figcaption>
                   <h2 class="album__title"><a href={a.adresas}>{a.pavadinimas}</a></h2>
