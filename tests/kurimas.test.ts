@@ -40,6 +40,12 @@ test('pilnas turinys: klaidingi įrašai praleidžiami su įspėjimu, kiti rodom
   assert.match(puslapis('galerija/2026-06-01-piesiniai/'), /\.svg/);
   assert.ok(!existsSync('.bandymai/pilnas/galerija/2026-07-01-tuscias'));
 
+  // Patikros data – po lentele ir abiejų metų spausdinamuose lapuose; antros datos nėra
+  const t = puslapis('tvarkarasciai/');
+  assert.match(t, /vietovė – Žiaukų k\. Grafikas patikrintas <time datetime="2027-01-04"[^>]*>2027-01-04<\/time>\./);
+  assert.equal(t.match(/vietovė – Žiaukų k\. Grafikas patikrintas 2027-01-04\.</g)?.length, 2);
+  assert.doesNotMatch(t, /Duomenys atnaujinti/);
+
   // Publikuojami tik tie įkelti failai, į kuriuos nurodo puslapiai: sąrašas, priedas, nuoroda tekste
   assert.deepEqual(readdirSync('.bandymai/pilnas/dokumentai', { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => f.name).sort(), [
     'Priedas Nr. 2 (Šernai & Ko).PDF', 'index.html', 'is-teksto.pdf', 'istatai.pdf', 'prasymas.pdf', 'protokolas.pdf',

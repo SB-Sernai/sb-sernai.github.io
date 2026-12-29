@@ -4,14 +4,14 @@ import Lapas from '../components/Lapas.astro';
 import PuslapioAntraste from '../components/PuslapioAntraste.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { SIANDIEN } from '../lib/aplinka.ts';
-import { artimiausias, stulpelioPavadinimas, stulpeliai } from '../lib/atliekos.ts';
+import { artimiausias, grafikoData, stulpelioPavadinimas, stulpeliai } from '../lib/atliekos.ts';
 import { DIENOS, MENESIAI, didzioji, savaitesDiena } from '../lib/datos.ts';
-import { atliekuNustatymai, atliekuRusys, vanduo } from '../lib/duomenys.ts';
+import { atliekuNustatymai, atliekuRusys, grafikasPatikrintas, vanduo } from '../lib/duomenys.ts';
 import { atliekuGrafikai, lentosDuomenys, type MetuGrafikas } from '../lib/irasai.ts';
 import { isvezimoSakinys, vandensBusena } from '../lib/savaite.ts';
 
 const rusys = atliekuRusys();
-const { vietove, pastabos } = atliekuNustatymai();
+const { vietove, pastabos, automatinis_atnaujinimas: automatika } = atliekuNustatymai();
 const einamieji = Number(SIANDIEN.slice(0, 4));
 const metai = (await atliekuGrafikai())
   .filter((g) => g.metai === einamieji || g.metai === einamieji + 1)
@@ -24,10 +24,15 @@ const siandienNr = savaitesDiena(SIANDIEN);
 
 const SALTINIS = 'https://www.gargzdusvara.eu/atlieku-isvezimo-grafikai/';
 const automatinis = metai.some((g) => g.automatinis);
-const atnaujinta = metai.map((g) => g.atnaujinta ?? '').sort().at(-1);
-const atnaujintaTekstas = (iso: string | undefined): string => (iso ? ` Duomenys atnaujinti ${iso}.` : '');
-const lapoSaltinis = (g: MetuGrafikas): string =>
-  `${g.automatinis ? `Šaltinis: VšĮ „Gargždų švara“ (gargzdusvara.eu), vietovė – ${vietove}` : ''}${atnaujintaTekstas(g.atnaujinta)}`.trim();
+const patikra = { automatika, patikrinta: grafikasPatikrintas() };
+const data = grafikoData(metai, patikra);
+const lapoSaltinis = (g: MetuGrafikas): string => {
+  const d = grafikoData([g], patikra);
+  return [
+    g.automatinis && `Šaltinis: VšĮ „Gargždų švara“ (gargzdusvara.eu), vietovė – ${vietove}`,
+    d && `${d.etikete} ${d.data}.`,
+  ].filter(Boolean).join(' ');
+};
 const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean).join(', ');
 ---
 <Maketas pavadinimas="Tvarkaraščiai" aprasas="Atliekų išvežimo grafikas ir vandens tiekimo laistymui laikas sodininkų bendrijoje „Šernai“, Žiaukų k." lapai>
@@ -57,8 +62,8 @@ const paantraste = ['Sodininkų bendrija „Šernai“', vietove].filter(Boolean
         </Fragment>
       )}
       {pastabos.length > 0 && <ul class="notes">{pastabos.map((p) => <li>{p}</li>)}</ul>}
-      {metai.length > 0 && (automatinis || atnaujinta) && (
-        <p class="source-note">{automatinis && <Fragment>Šaltinis: VšĮ „Gargždų švara“ (<a href={SALTINIS} rel="noopener">gargzdusvara.eu</a>), vietovė – {vietove}</Fragment>}{atnaujinta && <Fragment> Duomenys atnaujinti <time datetime={atnaujinta} style="white-space: nowrap">{atnaujinta}</time>.</Fragment>}</p>
+      {metai.length > 0 && (automatinis || data) && (
+        <p class="source-note">{automatinis && <Fragment>Šaltinis: VšĮ „Gargždų švara“ (<a href={SALTINIS} rel="noopener">gargzdusvara.eu</a>), vietovė – {vietove}</Fragment>}{data && <Fragment>{' '}{data.etikete}{' '}<time datetime={data.data} style="white-space: nowrap">{data.data}</time>.</Fragment>}</p>
       )}
     </div>
   </section>

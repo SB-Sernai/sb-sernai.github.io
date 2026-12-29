@@ -128,3 +128,16 @@ export function stulpeliai(metai: number, datos: IsvezimoDatos, rusys: readonly 
 export function stulpelioPavadinimas(rusys: readonly Rusis[], raktas: 'pavadinimas' | 'trumpas'): string {
   return rusys.map((r, i) => (i ? r[raktas].toLocaleLowerCase('lt') : r[raktas])).join(', ');
 }
+
+/** Data šaltinio eilutei. Automatiniam grafikui – kada jis paskutinį kartą sutikrintas su šaltiniu (duomenų
+    atnaujinimas irgi yra patikra, todėl imama vėlesnė data). Ranka tvarkomam – kada pakeisti duomenys. */
+export function grafikoData(
+  grafikai: readonly { automatinis: boolean; atnaujinta: Iso | undefined }[],
+  { automatika, patikrinta }: { automatika: boolean; patikrinta: Iso | undefined },
+): { etikete: string; data: Iso } | null {
+  const automatiniai = automatika ? grafikai.filter((g) => g.automatinis) : [];
+  const datos = (automatiniai.length ? automatiniai : grafikai).map((g) => g.atnaujinta);
+  if (automatiniai.length) datos.push(patikrinta);
+  const data = datos.filter((d) => d !== undefined).sort().at(-1);
+  return data ? { etikete: automatiniai.length ? 'Grafikas patikrintas' : 'Duomenys atnaujinti', data } : null;
+}

@@ -39,6 +39,7 @@ export async function paruostiTurini(rusis, vardas = rusis) {
   }
 
   cpSync(`${PAVYZDYS}/content`, path.join(saknis, 'content'), { recursive: true });
+  rasyti('data/atlieku-patikra.yml', { patikrinta: '2027-01-04' });
   const foto = async (f, w, h, spalva) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${spalva}"/><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 3}" fill="#f2b807"/><path d="M0 ${h}L${w / 3} ${h / 2}L${w / 1.5} ${h}Z" fill="#1b4d3a"/></svg>`;
     await sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toFile(path.join(saknis, 'content', f));

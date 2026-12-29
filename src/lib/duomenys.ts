@@ -1,10 +1,10 @@
 /* src/data/*.yml skaitymas. Neužpildyti ar netinkami laukai pakeičiami tuščiais. */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { z } from 'astro/zod';
 import { SEZONAS, TURINYS, ispeti } from './aplinka.ts';
-import { DIENU_RAKTAI } from './datos.ts';
+import { DIENU_RAKTAI, arData, type Iso } from './datos.ts';
 import type { Rusis } from './atliekos.ts';
 import type { Vanduo } from './savaite.ts';
 
@@ -28,7 +28,17 @@ export const atliekuRusys = (): Rusis[] => skaityti('atlieku-rusys.yml', z.objec
   rusys: z.array(z.object({ id: z.string(), pavadinimas: z.string(), trumpas: z.string(), zymoje: z.string() })),
 })).rusys;
 
-export const atliekuNustatymai = () => skaityti('atliekos.yml', z.object({ vietove: tekstas, pastabos: tekstai }));
+export const atliekuNustatymai = () => skaityti('atliekos.yml', z.object({
+  automatinis_atnaujinimas: taip(true), vietove: tekstas, pastabos: tekstai,
+}));
+
+/** Kada grafikas paskutinį kartą sutikrintas su šaltiniu. Failą po pirmos sėkmingos patikros sukuria importas;
+    /admin jo nežino, todėl išsaugant nustatymus data nedingsta. */
+export function grafikasPatikrintas(): Iso | undefined {
+  if (!existsSync(path.join(TURINYS, 'data/atlieku-patikra.yml'))) return undefined;
+  const { patikrinta } = skaityti('atlieku-patikra.yml', z.object({ patikrinta: tekstas }));
+  return arData(patikrinta) ? patikrinta : undefined;
+}
 
 export function vanduo(): Vanduo & { pastabos: string[] } {
   const v = skaityti('vanduo.yml', z.object({
