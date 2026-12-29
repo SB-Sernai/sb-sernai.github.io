@@ -4,6 +4,8 @@ Svetainė sukurta su [Astro](https://astro.build) ir publikuojama per „GitHub 
 
 Turinys – naujienos, renginiai, dokumentai, albumai, grafikai, kontaktai – keičiamas administravimo lange `/admin/`. Išsaugoti pakeitimai svetainėje atsiranda per kelias minutes. Kartą per savaitę, pirmadienio naktį, atliekų išvežimo grafikas pasitikrinamas VšĮ „Gargždų švara“ puslapyje ir svetainė sukuriama iš naujo; norint patikrinti iškart, nustatymuose „Atliekų grafiko nustatymai“ yra laukas „Patikrinti grafiką dabar“. Kuri diena šiandien, nustato lankytojo naršyklė, todėl savaitės lenta teisinga ir tarp atnaujinimų.
 
+Kiek svetainėje liko vietos ir ar viskas veikia, rodo puslapis <https://sbsernai.lt/admin/bukle/>.
+
 ## Darbas su kodu
 
 Reikia „Node.js“ 24 arba naujesnės versijos.

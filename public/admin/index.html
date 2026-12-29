@@ -11,6 +11,24 @@
       #kraunasi .letai { visibility: hidden; animation: rodyti 0s 10s forwards; }
       @keyframes rodyti { to { visibility: visible; } }
       body:has(.app-shell) #kraunasi { display: none; }
+      /* CMS langas ir po juo – talpos rodiklio juostelė (rodiklis.js). Jos nesant, CMS užima visą langą */
+      body { margin: 0; }
+      #nc-root { position: fixed; inset: 0; }
+      body:has(#talpos-rodiklis) #nc-root { bottom: 32px; }
+      #talpos-rodiklis {
+        position: fixed; inset: auto 0 0; box-sizing: border-box; height: 32px; padding: 0 16px;
+        display: flex; align-items: center; gap: 8px; border-top: 1px solid #cfd8d1; background: #fff; color: #17241d;
+        font: 600 15px/1 "Source Sans 3", system-ui, sans-serif; text-decoration: none;
+      }
+      #talpos-rodiklis:hover { text-decoration: underline; }
+      #talpos-rodiklis:focus-visible { outline: 3px solid #1668a8; outline-offset: -3px; }
+      #talpos-rodiklis span { display: grid; place-content: center; width: 20px; height: 20px; border: 1px solid #1b4d3a; color: #1b4d3a; }
+      #talpos-rodiklis[data-lygis="demesio"] span { border-color: #f2b807; background: #f2b807; color: #17241d; }
+      #talpos-rodiklis[data-lygis="klaida"] span { border-color: #b42318; background: #b42318; color: #fff; }
+      @media (max-width: 48rem), (pointer: coarse) {
+        body:has(#talpos-rodiklis) #nc-root { bottom: 44px; }
+        #talpos-rodiklis { height: 44px; }
+      }
     </style>
   </head>
   <body>
@@ -18,10 +36,13 @@
       <p>Kraunamas turinio valdymas…</p>
       <p class="letai">Kraunasi ilgiau nei įprastai. Patikrinkite interneto ryšį ir atnaujinkite puslapį.</p>
     </div>
+    <div id="nc-root"></div>
     <!-- „Sveltia CMS“ versija užfiksuota, o failo turinys tikrinamas pagal kontrolinę sumą: šis langas
          turi teisę keisti repozitoriją, todėl nepatikrintas kodas čia negali atsirasti.
          Kaip atnaujinti – CLAUDE.md, skyrius „Administravimas“. -->
     <script src="https://unpkg.com/@sveltia/cms@5.26.1/dist/sveltia-cms.js" integrity="sha384-7hfFSCfS/2Qe5QzusSV8Ez7znAchBSTJbBJGc81ttgtzJKbprPZRnuY89o3LsW0p" crossorigin="anonymous"></script>
     <script src="./papildymai.js"></script>
+    <!-- Sukuriamas iš src/scripts/: talpos rodiklis -->
+    <script src="./rodiklis.js"></script>
   </body>
 </html>

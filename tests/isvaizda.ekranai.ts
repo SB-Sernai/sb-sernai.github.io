@@ -1,6 +1,7 @@
 /* Kiekvienas puslapio tipas kiekviename plotyje: nėra horizontalaus slinkimo, niekas neišlenda
    už krašto, liečiami valdikliai ne mažesni kaip 44 px, nėra klaidų ir išorinių užklausų. */
 import { expect, test, type Page } from '@playwright/test';
+import { apsimesti, busena } from './cms.ts';
 
 const PUSLAPIAI = [
   '/', '/naujienos/', '/naujienos/2/', '/naujienos/2026-07-25-visi-laukai/', '/renginiai/', '/renginiai/2026-08-01-bandomasis/',
@@ -60,7 +61,7 @@ for (const [width, height] of EKRANAI) {
       const klaidos: string[] = [];
       page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') klaidos.push(`konsolė: ${m.text()}`); });
       page.on('pageerror', (e) => klaidos.push(`skriptas: ${e.message}`));
-      page.on('request', (r) => { if (!r.url().startsWith(baseURL ?? '') && !/^(?:data|blob):/.test(r.url())) klaidos.push(`išorinė užklausa: ${r.url()}`); });
+      page.on('request', (r) => { if (!r.url().startsWith(baseURL ?? '') && !/^(?:data|blob):/.test(r.url()) && !page.url().endsWith('/admin/bukle/')) klaidos.push(`išorinė užklausa: ${r.url()}`); });
       for (const p of PUSLAPIAI) {
         await page.goto(p);
         await page.evaluate(() => document.fonts.ready);
@@ -71,6 +72,13 @@ for (const [width, height] of EKRANAI) {
           expect.soft(await page.locator('.table-wrap').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).length), 'netelpančių lentelių').toBe(0);
         }
       }
+      // Būklės puslapis kreipiasi į „GitHub“; ilgiausi tekstai – kai svetainė nepublikuota
+      const { kitos } = await apsimesti(page, busena(0.97, { domenas_iki: '2026-08-10', atliekos: { automatika: true, patikrinta: '2026-07-20', pavyko: false } }), 'talpa');
+      await page.goto('/admin/bukle/');
+      await expect(page.locator('[data-isvada]')).toContainText('Svetainė neatnaujinama');
+      await page.locator('summary').click();
+      expect.soft(await patikrinti(page, telefonas), '/admin/bukle/').toEqual({ lauzyti: [], slinkimas: 0, islenda: [], mazi: [] });
+      expect(kitos).toEqual([]);
       expect(klaidos).toEqual([]);
     });
   });

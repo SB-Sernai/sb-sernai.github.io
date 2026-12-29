@@ -118,6 +118,59 @@ html:has(.lightbox[open]) { overflow: hidden; }
   .lightbox__fig { padding-block: var(--s-1); }
 }
 
+/* Svetainės būklė (/admin/bukle/) */
+.bukle > * + * { margin-top: var(--s-6); }
+.bukle__isvada[data-lygis] { color: var(--dirva); font-weight: 700; }
+.bukle__isvada[data-lygis="klaida"], [data-talpa][data-lygis="klaida"] .talpa__busena { color: var(--svarbu); }
+.talpa__busena { margin-bottom: var(--s-3); font-size: var(--t-lg); font-weight: 700; }
+/* Dalys atskirtos balta linija, todėl riba matoma ir neskiriant spalvų; vos užimta dalis lieka matoma */
+.talpa__juosta { display: flex; gap: 2px; height: 2rem; border: 1px solid var(--pilka); background: var(--lapas); }
+.talpa__dalis { flex: none; min-width: 3px; }
+.talpa__dalis--nuotraukos { background: var(--emale); }
+.talpa__dalis--dokumentai { background: var(--medetka); }
+.talpa__dalis--svetaine { background: #7d8a82; }
+.talpa__viso { margin-top: var(--s-3); }
+.talpa__eilutes { margin-top: var(--s-4); border-top: 1px solid var(--linija); }
+.talpa__eilute {
+  display: grid;
+  grid-template-columns: 14rem 7rem minmax(0, 1fr);
+  gap: 0 var(--s-4);
+  align-items: baseline;
+  padding-block: var(--s-3);
+  border-bottom: 1px solid var(--linija);
+}
+.talpa__eilute dd { font-weight: 600; }
+.talpa__eilute .talpa__kiekis { color: var(--pilka); font-weight: 400; }
+.talpa__zyma { display: inline-block; width: 0.85em; height: 0.85em; margin-right: var(--s-2); }
+.bukle__sarasas { border-top: 1px solid var(--linija); }
+.bukle__eilute {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0 var(--s-3);
+  padding-block: var(--s-3);
+  border-bottom: 1px solid var(--linija);
+}
+.bukle__vardas { font-family: inherit; font-size: var(--t-md); font-weight: 700; }
+.bukle__zenklas {
+  display: grid;
+  place-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--linija);
+  color: var(--pilka);
+  font-weight: 700;
+  line-height: 1;
+}
+[data-lygis="gerai"] > .bukle__zenklas { border-color: var(--emale); color: var(--emale); }
+[data-lygis="demesio"] > .bukle__zenklas { border-color: var(--medetka); background: var(--medetka); color: var(--dirva); }
+[data-lygis="klaida"] > .bukle__zenklas { border-color: var(--svarbu); background: var(--svarbu); color: #fff; }
+.bukle__techninis summary { padding-block: 0.6em; color: var(--emale); font-weight: 700; cursor: pointer; }
+.bukle__kada { color: var(--pilka); font-size: var(--t-sm); }
+@media (max-width: 48rem) {
+  .talpa__eilute { grid-template-columns: minmax(0, 1fr) auto; }
+  .talpa__eilute .talpa__kiekis { grid-column: 1 / -1; font-size: var(--t-sm); }
+}
+
 /* „Facebook“ įskiepis atsiranda bloko vietoje tik paspaudus */
 .fb__frame { display: block; width: 100%; max-width: 500px; height: 36rem; border: 0; background: var(--stiklas); }
 

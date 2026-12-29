@@ -1,0 +1,81 @@
+---
+/* Svetainės būklė valdybai: kiek liko vietos ir ar viskas veikia. Ne CMS dalis: atsidaro ir neprisijungus, bet
+   iš viešų puslapių į ją nenurodoma, ji neindeksuojama ir jos nėra svetainės žemėlapyje. Skaičiai įrašomi
+   naršyklėje (src/scripts/bukle.ts): talpa – iš admin/busena.json, publikavimas – iš „GitHub“. */
+import PuslapioAntraste from '../../components/PuslapioAntraste.astro';
+import Maketas from '../../layouts/Maketas.astro';
+import { REPOZITORIJA } from '../../lib/github.ts';
+
+const DALYS = [['nuotraukos', 'Nuotraukos'], ['dokumentai', 'Dokumentai'], ['svetaine', 'Pati svetainė']] as const;
+const EILUTES = [
+  ['publikavimas', 'Publikavimas'], ['grafikas', 'Atliekų grafikas'], ['savaitinis', 'Savaitinis darbas'], ['domenas', 'Domenas'],
+] as const;
+---
+<Maketas pavadinimas="Svetainės būklė" aprasas="Kiek vietos liko svetainėje ir ar ji atnaujinama." neindeksuoti>
+  <PuslapioAntraste pavadinimas="Svetainės būklė">
+    <p class="page-head__lead bukle__isvada js-only" data-isvada role="status">Tikrinama…</p>
+    <noscript>
+      <p class="page-head__lead">
+        Būklei parodyti reikia „JavaScript“ – įjunkite jį naršyklės nustatymuose. Be jo galima pasižiūrėti
+        {' '}<a href="/admin/busena.json">talpos duomenis</a> ir <a href={`${REPOZITORIJA}/actions`}>publikavimo darbus „GitHub“</a>.
+      </p>
+    </noscript>
+  </PuslapioAntraste>
+
+  <div class="section js-only">
+    <div class="wrap bukle">
+      <section aria-labelledby="talpa" data-talpa>
+        <div class="section__head"><h2 class="section__title" id="talpa">Talpa</h2></div>
+        <p class="bukle__klaida" data-talpos-klaida hidden>Talpos duomenų nepavyko įkelti, bandykite vėliau.</p>
+        <div data-talpos-duomenys hidden>
+          <p class="talpa__busena" data-talpos-busena></p>
+          <div class="talpa__juosta" aria-hidden="true">
+            {DALYS.map(([id]) => <span class={`talpa__dalis talpa__dalis--${id}`} data-juosta={id}></span>)}
+          </div>
+          <p class="talpa__viso"><strong data-uzimta></strong> <span data-laisva></span></p>
+          <dl class="talpa__eilutes">
+            {DALYS.map(([id, vardas]) => (
+              <div class="talpa__eilute">
+                <dt><span class={`talpa__zyma talpa__dalis--${id}`} aria-hidden="true"></span>{vardas}</dt>
+                <dd data-dydis={id}></dd>
+                <dd class="talpa__kiekis" data-kiekis={id}></dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="bukle">
+        <div class="section__head"><h2 class="section__title" id="bukle">Būklė</h2></div>
+        <ul class="bukle__sarasas">
+          {EILUTES.map(([id, vardas]) => (
+            <li class="bukle__eilute" data-eilute={id}>
+              <span class="bukle__zenklas" aria-hidden="true"></span>
+              <div>
+                <h3 class="bukle__vardas">{vardas}<span class="visually-hidden" data-zodziais></span></h3>
+                <p data-sakinys>Tikrinama…</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <details class="bukle__techninis">
+        <summary>Techninė informacija</summary>
+        <dl class="facts">
+          <dt>Kūrimo trukmė</dt><dd data-trukme>–</dd>
+          <dt>Repozitorijos įrašas</dt><dd data-irasas>–</dd>
+          <dt>Saugykla su istorija</dt><dd data-saugykla>–</dd>
+          <dt>„Sveltia CMS“ versija</dt><dd data-cms>–</dd>
+          <dt>Publikavimo darbai</dt><dd><a href={`${REPOZITORIJA}/actions`}>„GitHub Actions“</a></dd>
+        </dl>
+      </details>
+
+      <p class="bukle__kada" data-kada></p>
+      <p class="back"><a href="/admin/">Turinio valdymas</a></p>
+    </div>
+  </div>
+  <script>
+    import '../../scripts/bukle.ts';
+  </script>
+</Maketas>

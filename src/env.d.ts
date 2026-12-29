@@ -1,5 +1,9 @@
-/** src/scripts/diena.ts, surinktas į vieną įterpiamą skriptą (src/lib/iterpiamas-skriptas.ts) */
+/* Skriptai iš src/scripts/, surinkti į vieną failą (src/lib/iterpiamas-skriptas.ts) */
 declare module 'virtual:diena' {
+  const kodas: string;
+  export default kodas;
+}
+declare module 'virtual:rodiklis' {
   const kodas: string;
   export default kodas;
 }

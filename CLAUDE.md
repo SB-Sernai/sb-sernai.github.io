@@ -24,12 +24,15 @@ src/data/         nustatymai: atliekos, atlieku-rusys, vanduo, kontaktai, svetai
 src/content.config.ts   kolekcijų schemos
 src/lib/          logika be naršyklės ir be „Astro“ priklausomybių (išskyrus irasai.ts) – ją tikrina testai
 src/scripts/      naršyklės skriptai (be jų nerodoma tik savaitės lenta ir dienos žymėjimai); diena.ts – kuri diena
-                  šiandien, įterpiamas į patį HTML
+                  šiandien, įterpiamas į patį HTML; bukle.ts – būklės puslapis; rodiklis.ts ir ikelimai.ts –
+                  administravimo langui (/admin/rodiklis.js, /admin/ikelimai.js)
+src/pages/admin/  būklės puslapis /admin/bukle/, busena.json, administravimo lango skriptai
 src/styles/       sernai.css – dizaino etalonas; papildymai.css – tai, ko etalone nėra; sriftai.css
-public/admin/     „Sveltia CMS“
+public/admin/     „Sveltia CMS“ langas, jo nustatymai ir pati CMS (sveltia-cms-<versija>/)
 public/dokumentai/      įkelti PDF
-scripts/          grafiko importas ir sprendimas, ar šį kartą tikrinti; nuorodų patikra
-tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright“ (diena.ekranai.ts – pasenęs puslapis)
+scripts/          grafiko importas ir sprendimas, ar šį kartą tikrinti; talpos saugiklis; nuorodų patikra
+tests/            *.test.ts – vienetų testai, *.ekranai.ts – „Playwright“ (diena – pasenęs puslapis, bukle –
+                  būklės puslapis ir administravimo langas; cms.ts – pakeisti duomenys jiems)
 tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvotas)
 .github/workflows/  deploy.yml – testai, kūrimas, publikavimas; naktinis.yml – planas
 ```
@@ -71,6 +74,17 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Išmatuota (2026-12-29, 1600 px nuotraukos): viena su miniatiūromis užima 279 KB, 1000 nuotraukų be podėlio sukuriama per 49 s, su podėliu – per 12 s. Pakeitus dydžius ar kokybę, permatuoti ir pataisyti `NUOTRAUKOS_KOEFICIENTAS` ir `NUOTRAUKOS_PEDSAKAS` (`src/lib/bukle.ts`).
 - Sukurtos miniatiūros tarp kūrimų laikomos „Actions“ podėlyje (`withastro/action`, išsaugoma iškart po sėkmingo kūrimo). „GitHub“ podėlį ištrina, jei jis nenaudotas 7 dienas arba visi viršija 10 GB – tada kitas kūrimas vieną kartą trunka ilgiau. Savaitinis darbas jį paprastai išlaiko gyvą; papildomų planinių darbų tam nekurti. `prebuild` trina tik turinio podėlį (`data-store.json`), ne nuotraukų.
 
+## Talpa ir būklė
+
+- `dist/` gali užimti ne daugiau kaip `TALPOS_RIBA` (980 MB; „GitHub Pages“ leidžia 1 GB). Visos ribos, būsenos ir jų tekstai – `src/lib/bukle.ts`.
+- Kūrimo gale `astro.config.mjs` integracija `svetainesTalpa` suskaičiuoja `dist/` ir įrašo `admin/busena.json`: dydžius (nuotraukos, dokumentai, visa kita), kiekius, atliekų patikros baigtį, domeno datą. Failas viešas – asmens duomenų į jį nedėti. Ši integracija turi likti paskutinė.
+- `scripts/talpa.mjs` („Ar svetainė telpa“) viršijus ribą darbą baigia klaida ir nepublikuojama; lankytojams lieka ankstesnė versija. Ištrynus albumų ar dokumentų įrašus, kitas išsaugojimas publikuojamas pats. Vien ištrynus failą „Assets“ lange, vietos nepadaugėja: nenaudojami failai ir taip nepublikuojami.
+- Kai baigiasi vieta (≥ 90 %), kūrimas trunka ilgiau nei pusę leisto laiko arba iki domeno pabaigos liko mažiau nei 30 dienų, raudonuoja tik planinis savaitinis darbas, ir tik jau publikavus („Svetainės būklė“). Išsaugojimai dėl to neraudonuoja.
+- `LAIKO_RIBA` turi sutapti su `deploy.yml` darbo „Kūrimas“ `timeout-minutes` (tikrina testas).
+- `/admin/bukle/` ir rodiklis publikavimo būseną sužino iš viešos „GitHub“ API be rakto (60 užklausų per valandą iš vieno adreso), todėl užklausų nedauginti. Naujo šaltinio nesėkmė neturi paslėpti kitų.
+- Darbų ir žingsnių vardai („Kūrimas“, „Publikavimas“) ir pranešimo antraštė `VIRSYTA_ANTRASTE` skaitomi per API (`src/lib/github.ts`) – keičiant pataisyti ir ten.
+- Saugiklį išbandyti: „Savaitinis atnaujinimas“ → „Run workflow“ → „talpa viršyta“ (į grafiko šaltinį nesikreipiama), po to paleisti dar kartą su „ne“.
+
 ## Atliekų grafikas
 
 - Į gargzdusvara.eu kreipiamasi kartą per savaitę – planiniame paleidime naktį iš sekmadienio į pirmadienį, ranka paleidus darbą ir siuntimu (`push`) pakeitus `src/data/atliekos.yml` (lyginama siuntimo pradžia su pabaiga, todėl įrašų gali būti keli). Sprendžia `scripts/ar-tikrinti-grafika.mjs`.
@@ -81,7 +95,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Nepavykus patikrai (skripto išėjimo kodas 1) arba grafiko įrašymui, svetainė publikuojama, o po to darbas „Atliekų grafiko patikra“ (`deploy.yml` gale) paleidimą padaro raudoną – „GitHub“ išsiunčia laišką. Todėl nesėkme laikyti tik tai, ką kažkas turi sutvarkyti; būsena, galinti kartotis kas savaitę be gedimo, rašoma į `pastabos`: šaltinis nebeskelbia rūšies, kurios būsimų datų ir svetainėje nėra; naujų metų grafikas dar nepaskelbtas; kitų metų grafikas iš anksto suvestas ranka.
 - Jei šaltinis datų pagrįstai sumažino perpus ar nustojo skelbti rūšį, svetainėje dar turinčią būsimų datų: išjungti „Atnaujinti automatiškai“, pataisyti metų grafiką, vėl įjungti. Kita patikra sutaps, ir grafikas vėl taps automatinis.
 - `src/data/atlieku-patikra.yml` – paskutinės sėkmingos patikros data („Grafikas patikrintas …“). Įrašoma pasikeitus duomenims arba kai senesnė nei 28 d. Atskirame faile, kurio `/admin` nežino, kad išsaugant nustatymus nedingtų. Ranka tvarkomam grafikui rodoma „Duomenys atnaujinti …“.
-- Nesėkmę išbandyti nesikreipiant į šaltinį: „Savaitinis atnaujinimas“ → „Run workflow“ → „Bandymas“ arba `SB_GRAFIKO_ADRESAS=https://neveikia.invalid/ npm run grafikas`.
+- Nesėkmę išbandyti nesikreipiant į šaltinį: „Savaitinis atnaujinimas“ → „Run workflow“ → „grafikas neveikia“ arba `SB_GRAFIKO_ADRESAS=https://neveikia.invalid/ npm run grafikas`.
 - Tipas `plastikas_popietius` šaltinyje parašytas su klaida – taip ir siunčiama.
 - Šaltinio neapkrauti: 4 užklausos per patikrą, tik `vietove` iš nustatymų. Testai naudoja įrašytus atsakymus (`tests/pavyzdziai/`).
 - Išjungus „Atnaujinti automatiškai“, grafikas pildomas ranka per `/admin`.
@@ -91,7 +105,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - `src/styles/sernai.css` – dizaino etalono kopija, jos nekeisti. Papildymai – `papildymai.css`, tais pačiais kintamaisiais.
 - Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px; ir ten antraščių žodžiai nelaužomi, o atliekų lentelė telpa be slinkimo.
 - Liečiami valdikliai – ne mažesni kaip 44 px. Kas neveikia be JavaScript, žymima klase `js-only`.
-- Viešuose puslapiuose – jokių išorinių užklausų. „Facebook“ įkeliamas tik paspaudus.
+- Viešuose puslapiuose – jokių išorinių užklausų. „Facebook“ įkeliamas tik paspaudus. Į „GitHub“ API kreipiasi tik būklės puslapis ir rodiklis.
 - Spausdinimui – atskiri A4 lapai (`Lapas.astro`), ekrane nematomi.
 - Astro praleidžia tarpus tarp eilutėmis atskirtų elementų; kur tarpas svarbus – `{' '}` arba viena eilutė.
 
@@ -109,7 +123,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 ## Publikavimas
 
-- `deploy.yml` – `push` į `main`, rankinis paleidimas ir iškvietimas iš `naktinis.yml`. Eiga: testai → (jei reikia) atliekų grafikas → kūrimas → publikavimas → (tik nepavykus grafiko patikrai) pažymėjimas nepavykusiu.
+- `deploy.yml` – `push` į `main`, rankinis paleidimas ir iškvietimas iš `naktinis.yml`. Eiga: testai → (jei reikia) atliekų grafikas → kūrimas → ar telpa → publikavimas → (nepavykus grafiko patikrai, o planiniame darbe – ir kai reikia dėmesio būklei) pažymėjimas nepavykusiu.
 - `naktinis.yml` („Savaitinis atnaujinimas“) – pirmadienį 00:10 Lietuvos laiku (`timezone: Europe/Vilnius`) iškviečia `deploy.yml`: grafiko patikra → kūrimas → publikavimas. Failo vardas likęs iš tada, kai darbas buvo vykdomas kasnakt; jo nekeisti, nes „Actions“ sąraše atsirastų naujas darbas, o senasis liktų. Iškviestas darbas mato iškvietėjo įvykį – `schedule`, ne `workflow_call`.
 - Laišką apie nepavykusį planinį darbą gauna tas, kas paskutinis keitė `cron` eilutę arba vėl įjungė išjungtą darbą. Todėl po to, kai `naktinis.yml` įjungia „Savaitinio darbo patikra“ (tai daro „github-actions“, ne žmogus), jį verta ranka išjungti ir įjungti prisijungus kaip SB-Sernai.
 - `schedule` į `deploy.yml` nekelti. Po 60 dienų be veiklos „GitHub“ viešoje repozitorijoje išjungia visą darbą, kuriame yra `schedule`, tad po ramios žiemos nebeveiktų ir publikavimas išsaugojus. Išjungtą `naktinis.yml` po pirmo siuntimo vėl įjungia `deploy.yml` darbas „Savaitinio darbo patikra“.

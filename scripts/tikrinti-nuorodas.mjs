@@ -6,7 +6,7 @@ import path from 'node:path';
 const saknis = path.resolve(process.argv[2] ?? 'dist');
 const SVETAINE = 'https://sbsernai.lt';
 const failai = readdirSync(saknis, { recursive: true }).map((f) => path.join(saknis, String(f)));
-const puslapiai = failai.filter((f) => f.endsWith('.html') && !f.includes(`${path.sep}admin${path.sep}`));
+const puslapiai = failai.filter((f) => f.endsWith('.html'));
 // Įterptų skriptų tekstas – ne puslapio nuorodos; iš savaitės lentos duomenų paimami renginių adresai
 const beSkriptu = (h) => h.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/g, (_, pradzia, kodas, galas) =>
   pradzia + (pradzia.includes('lentos-duomenys') ? JSON.parse(kodas).renginiai.map((r) => `<a href="${r.nuoroda}">`).join('') : '') + galas);
@@ -37,6 +37,8 @@ for (const [f, h] of turinys) {
     const u = new URL(a, SVETAINE + puslapis);
     const tikslas = rasti(u.pathname);
     if (!tikslas) klaidos.add(`${puslapis}: nutrūkusi nuoroda ${a}`);
+    // Svetainės būklės puslapis skirtas administratoriui – iš viešų puslapių į jį nerodoma
+    else if (u.pathname.startsWith('/admin/bukle/') && !puslapis.startsWith('/admin/')) klaidos.add(`${puslapis}: neturi būti nuorodos ${a}`);
     else if (u.hash && turinys.has(tikslas) && !turinys.get(tikslas).includes(`id="${decodeURIComponent(u.hash.slice(1))}"`)) {
       klaidos.add(`${puslapis}: puslapyje nėra žymos ${a}`);
     }

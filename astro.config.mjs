@@ -71,7 +71,7 @@ export default defineConfig({
   build: { format: 'directory' },
   publicDir: process.env.SB_VIESAS ?? './public',
   ...(bandymas ? { outDir: `./.bandymai/${bandymas}`, cacheDir: `./.bandymai/podelis-${bandymas}` } : {}),
-  integrations: [sitemap(), tikNaudojamiDokumentai(), svetainesTalpa()],
+  integrations: [sitemap({ filter: (adresas) => !adresas.includes('/admin/') }), tikNaudojamiDokumentai(), svetainesTalpa()],
   // Nuotraukoms tekste (jas apdoroja pats „Astro“) – tie patys dydžiai kaip straipsnio nuotraukai
   image: { layout: 'constrained', breakpoints: STRAIPSNIO },
   markdown: {
@@ -85,6 +85,10 @@ export default defineConfig({
   devToolbar: { enabled: false },
   vite: {
     build: { target: NARSYKLES, cssTarget: NARSYKLES },
-    plugins: [iterpiamasSkriptas('virtual:diena', new URL('./src/scripts/diena.ts', import.meta.url), 'sbDiena', NARSYKLES)],
+    plugins: [
+      iterpiamasSkriptas('virtual:diena', new URL('./src/scripts/diena.ts', import.meta.url), 'sbDiena', NARSYKLES),
+      // Administravimo langui (src/pages/admin/[skriptas].js.ts)
+      iterpiamasSkriptas('virtual:rodiklis', new URL('./src/scripts/rodiklis.ts', import.meta.url), 'sbRodiklis', NARSYKLES),
+    ],
   },
 });
