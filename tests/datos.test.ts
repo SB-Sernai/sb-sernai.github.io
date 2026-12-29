@@ -32,11 +32,14 @@ test('lietuviški datų užrašai', () => {
 });
 
 test('telefonų numeriai', () => {
-  for (const [ivestas, nuoroda] of [
-    ['0 646 92112', 'tel:+37064692112'], ['+370 646 92112', 'tel:+37064692112'], ['8 646 92112', 'tel:+37064692112'],
-    ['064692112', 'tel:+37064692112'], ['0 46 123456', 'tel:+37046123456'],
-  ] as const) assert.equal(telefonas(ivestas).nuoroda, nuoroda, ivestas);
-  assert.equal(telefonas('0 646 92112').rodomas, '0 646 92112');
+  for (const [ivestas, rodomas] of [
+    ['0 646 92112', '+370 646 92112'], ['+370 646 92112', '+370 646 92112'], ['8 646 92112', '+370 646 92112'],
+    ['064692112', '+370 646 92112'], ['8-646-92112', '+370 646 92112'], ['00370 646 92 112', '+370 646 92112'],
+    ['0 46 123456', '+370 46 123456'], ['(8 46) 12 34 56', '+370 46 123456'], ['0 5 212 3456', '+370 5 2123456'], ['0 445 12345', '+370 445 12345'],
+    ['Tel. 0 646 92112', '+370 646 92112'],
+  ] as const) assert.deepEqual(telefonas(ivestas), { rodomas, nuoroda: `tel:${rodomas.replaceAll(' ', '')}` }, ivestas);
+  // Neatpažintas numeris rodomas toks, koks įvestas
+  for (const n of ['112', '+371 2612 3456', '0 646 92112 (po 18 val.)', 'telefono nėra']) assert.deepEqual(telefonas(` ${n} `), { rodomas: n, nuoroda: null }, n);
 });
 
 test('tekstai', () => {

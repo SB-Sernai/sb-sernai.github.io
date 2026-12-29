@@ -45,6 +45,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Iš `public/dokumentai/` publikuojami tik failai, į kuriuos nurodo bent vienas sukurtas puslapis (sąrašas, priedas, nuoroda tekste). Kiti iš `dist/` pašalinami, o jų vardai išvedami „Actions“ lange (`src/lib/publikuojami-dokumentai.ts`). Taip ištrinto įrašo dokumentas nebeatsidaro tiesiogine nuoroda. Repozitorijoje failai lieka – ten jų automatiškai netrinti.
 - Naujienos ir renginio failo vardas – `YYYY-MM-DD-pavadinimas`; jis yra ir puslapio adresas, todėl vėliau nekeičiamas.
 - Laisvo puslapio (`puslapiai`) vardas negali sutapti su esamu skyriumi – toks praleidžiamas.
+- Telefonai rodomi taip, kaip surenkami: „+370 646 92112“, kad ir kaip būtų įvesti (`src/lib/telefonas.ts`). Dedami tik per `Telefonas.astro`: jis prideda „Tel.“ (ne nuorodos dalis) ir neleidžia numerio laužyti. Turinyje įvestų numerių netaisyti; straipsnių tekste numeriai neperrašomi.
 - Kabutės lietuviškos: „…“. Neskaidomus tarpus („14 d.“, brūkšniai) deda `tarpai()` iš `src/lib/tekstas.ts`; straipsnių tekstui – `astro.config.mjs` įskiepis.
 
 ## Testai

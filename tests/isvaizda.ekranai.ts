@@ -83,3 +83,31 @@ for (const [width, height] of EKRANAI) {
     });
   });
 }
+
+/* „Tel. +370 600 00001“: rodomas tas pats numeris, kuris surenkamas; santrumpa – ne nuorodos dalis, bet toje pačioje eilutėje */
+for (const width of [320, 360, 390, 769, 810, 900, 993, 1280]) {
+  test(`telefonų numeriai nelaužomi: ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const [p, kiek] of [['/', 1], ['/kontaktai/', 3]] as const) {
+      await page.goto(p);
+      await page.evaluate(() => document.fonts.ready);
+      const telefonai = await page.locator('.tel').evaluateAll((l) => l.map((e) => {
+        const a = e.querySelector('a');
+        const sritis = document.createRange();
+        sritis.selectNodeContents(e);
+        const eilutes = [...sritis.getClientRects()].filter((r) => r.width > 0);
+        const langelis = e.closest('li, .plot, .person')!;
+        const krastas = langelis.getBoundingClientRect().right - parseFloat(getComputedStyle(langelis).paddingRight);
+        return {
+          tekstas: (e.textContent ?? '').replace(/\s+/g, ' '), nuoroda: (a?.textContent ?? '').replace(/\s/g, '') === a?.getAttribute('href')?.slice(4),
+          // Skirtingo dydžio tekstai vienoje eilutėje persidengia aukščiu
+          vienojeEiluteje: Math.max(...eilutes.map((r) => r.top)) < Math.min(...eilutes.map((r) => r.bottom)), telpa: Math.max(...eilutes.map((r) => r.right)) <= krastas + 0.5,
+        };
+      }));
+      const tinka = { nuoroda: true, vienojeEiluteje: true, telpa: true };
+      expect(telefonai, p).toEqual([...Array(kiek).keys()].map((i) => ({ tekstas: `Tel. +370 600 0000${i + 1}`, ...tinka }))
+        .concat([1, 2, 3].map((i) => ({ tekstas: `tel. +370 600 0000${i}`, ...tinka }))));
+    }
+    await expect(page.locator('.site-footer li', { hasText: 'tel.' }).first()).toHaveText('Pirmininkas – tel. +370 600 00001');
+  });
+}

@@ -1,9 +1,9 @@
 ---
 import PuslapioAntraste from '../components/PuslapioAntraste.astro';
+import Telefonas from '../components/Telefonas.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { kontaktai } from '../lib/duomenys.ts';
 import { adresas } from '../lib/tekstas.ts';
-import { telefonas } from '../lib/telefonas.ts';
 const k = kontaktai();
 ---
 <Maketas pavadinimas="Kontaktai" aprasas="Sodininkų bendrijos „Šernai“ valdybos, buhalterės ir santechniko telefonai, buveinės adresas ir mokėjimo rekvizitai.">
@@ -12,17 +12,14 @@ const k = kontaktai();
     <div class="wrap stack stack--loose">
       {k.asmenys.length > 0 && (
         <div class="people">
-          {k.asmenys.map((a) => {
-            const t = a.telefonas ? telefonas(a.telefonas) : null;
-            return (
-              <div class="person">
-                {a.pareigos && <p class="person__role">{a.pareigos}</p>}
-                {a.vardas && <p class="person__name">{a.vardas}</p>}
-                {t && (t.nuoroda ? <a class="person__tel" href={t.nuoroda}>{t.rodomas}</a> : <span class="person__tel">{t.rodomas}</span>)}
-                {a.pastaba && <p class="person__note">{a.pastaba}</p>}
-              </div>
-            );
-          })}
+          {k.asmenys.map((a) => (
+            <div class="person">
+              {a.pareigos && <p class="person__role">{a.pareigos}</p>}
+              {a.vardas && <p class="person__name">{a.vardas}</p>}
+              {a.telefonas && <p><Telefonas numeris={a.telefonas} class="person__tel" /></p>}
+              {a.pastaba && <p class="person__note">{a.pastaba}</p>}
+            </div>
+          ))}
         </div>
       )}
 

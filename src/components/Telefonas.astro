@@ -1,0 +1,9 @@
+---
+/* Telefono numeris su santrumpa „Tel.“: rodomas tas pats numeris, kuris surenkamas paspaudus. Santrumpa – ne
+   nuorodos dalis. Tarpai atpažintame numeryje neskaidomi; neatpažintas rodomas toks, koks įvestas. */
+import { telefonas } from '../lib/telefonas.ts';
+interface Props { numeris: string; zodis?: string; class?: string }
+const { numeris, zodis = 'Tel.', class: klase } = Astro.props;
+const { rodomas, nuoroda } = telefonas(numeris);
+---
+<span class="tel">{zodis} {nuoroda ? <a class={klase} href={nuoroda}>{rodomas.replaceAll(' ', '\u00a0')}</a> : <span class={klase}>{rodomas}</span>}</span>

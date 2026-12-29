@@ -125,6 +125,7 @@ test.describe('telefonas', () => {
   test('telefonas, el. paštas ir adresas – vienu bakstelėjimu', async ({ page }) => {
     await page.goto('/kontaktai/');
     await expect(page.locator('a.person__tel').first()).toHaveAttribute('href', 'tel:+37060000001');
+    await expect(page.locator('a.person__tel').first()).toHaveText('+370 600 00001');
     await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'Rodyti žemėlapyje' })).toHaveAttribute('href', /^https:\/\//);
   });

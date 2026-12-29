@@ -389,7 +389,7 @@ collection_groups:
             fields:
               - { name: pareigos, label: Pareigos, widget: string }
               - { name: vardas, label: Vardas ir pavardė, widget: string, required: false }
-              - { name: telefonas, label: Telefonas, widget: string, required: false, hint: "Pavyzdžiui, 0 646 92112." }
+              - { name: telefonas, label: Telefonas, widget: string, required: false, hint: "Rašykite, kaip patogu, pvz., 0 646 92112 arba +370 646 92112 – svetainėje bus rodoma +370 646 92112." }
               - { name: pastaba, label: Pastaba, widget: string, required: false }
           - { name: valdyba, label: Valdybos nariai, label_singular: Valdybos narys, widget: list, required: false }
           - { name: adresas, label: Buveinės adresas, widget: string }

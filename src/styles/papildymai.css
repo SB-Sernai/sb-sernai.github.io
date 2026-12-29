@@ -21,6 +21,16 @@ html:not(.js) .nav-toggle { display: none; }
 /* Praėjusi diena priblankinta; kontrastas ir tada 4,7:1 */
 .day.is-past.is-holiday .day__num, .day.is-past .day__holiday { opacity: 0.85; }
 
+/* „Tel. +370 …“ į kitą eilutę keliama visa kartu. Laužoma tik tada, kai netelpa į visą plotį (tekstą labai
+   padidinus), todėl puslapis ir tada neslenka į šoną */
+.tel { display: inline-block; overflow-wrap: anywhere; }
+.person__tel { white-space: normal; }
+/* Siauresnėje planšetėje, kur trys langeliai greta, numeriui su santrumpa reikia daugiau vietos */
+@media (min-width: 48.01rem) and (max-width: 56rem) {
+  .plot, .person { padding-inline: var(--s-4); }
+  .person__tel { font-size: var(--t-lg); }
+}
+
 /* Kiekvienų metų grafikas: „artimiausias išvežimas“ – tik prie pirmo rodomo */
 .metai:not([hidden]) ~ .metai { margin-top: var(--s-7); }
 .metai:not([hidden]) ~ .metai .status { display: none; }

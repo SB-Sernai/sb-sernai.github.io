@@ -4,13 +4,13 @@ import NaujienosIrasas from '../components/NaujienosIrasas.astro';
 import Nuotrauka from '../components/Nuotrauka.astro';
 import RenginioIrasas from '../components/RenginioIrasas.astro';
 import Siandien from '../components/Siandien.astro';
+import Telefonas from '../components/Telefonas.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { kontaktai, svetaine } from '../lib/duomenys.ts';
 import { albumai, lentosDuomenys, naujienos, renginiai } from '../lib/irasai.ts';
 import { didzioji } from '../lib/datos.ts';
 import { DIDESNES } from '../lib/nuotraukos.ts';
 import { tarpai, trumposPareigos } from '../lib/tekstas.ts';
-import { telefonas } from '../lib/telefonas.ts';
 
 const { savaites_tekstas, facebook_rodyti } = svetaine();
 const lenta = await lentosDuomenys();
@@ -21,7 +21,6 @@ const albumas = (await albumai())[0];
 const nuotraukos = albumas?.nuotraukos.slice(0, albumas.nuotraukos.length >= 4 ? 4 : 2) ?? [];
 const k = kontaktai();
 const pirmas = k.asmenys.find((a) => a.telefonas);
-const tel = pirmas ? telefonas(pirmas.telefonas) : null;
 const kiti = [...k.asmenys.filter((a) => a !== pirmas).map((a) => trumposPareigos(a.pareigos || a.vardas).toLocaleLowerCase('lt')), ...(k.valdyba.length ? ['valdyba'] : [])];
 const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti.at(-1)}` : (kiti[0] ?? '');
 ---
@@ -98,9 +97,9 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
         </div>
         <div class="plot">
           <h3 class="plot__title"><a href="/kontaktai/">Kontaktai</a></h3>
-          {pirmas && tel && <Fragment>
+          {pirmas && <Fragment>
             <p class="plot__text">{[trumposPareigos(pirmas.pareigos), pirmas.vardas].filter(Boolean).join(' ')}</p>
-            <p class="plot__data">{tel.nuoroda ? <a href={tel.nuoroda}>{tel.rodomas}</a> : tel.rodomas}</p>
+            <p class="plot__data"><Telefonas numeris={pirmas.telefonas} /></p>
           </Fragment>}
           {kitiTekstas && <p class="plot__text">{didzioji(kitiTekstas)}{'\u00a0'}– kontaktų puslapyje.</p>}
         </div>

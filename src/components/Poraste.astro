@@ -3,10 +3,10 @@ import { SIANDIEN } from '../lib/aplinka.ts';
 import { kontaktai } from '../lib/duomenys.ts';
 import { laisviPuslapiai } from '../lib/irasai.ts';
 import { adresas, trumposPareigos } from '../lib/tekstas.ts';
-import { telefonas } from '../lib/telefonas.ts';
+import Telefonas from './Telefonas.astro';
 const k = kontaktai();
 const puslapiai = (await laisviPuslapiai()).filter((p) => p.data.rodyti_porasteje);
-const telefonai = k.asmenys.filter((a) => a.telefonas).map((a) => ({ ...telefonas(a.telefonas), kas: trumposPareigos(a.pareigos || a.vardas) }));
+const suTelefonu = k.asmenys.filter((a) => a.telefonas);
 ---
 <footer class="site-footer">
   <div class="wrap">
@@ -21,7 +21,7 @@ const telefonai = k.asmenys.filter((a) => a.telefonas).map((a) => ({ ...telefona
       <div>
         <p class="site-footer__title">Susisiekite</p>
         <ul class="site-footer__list">
-          {telefonai.map((t) => <li>{t.kas}: {t.nuoroda ? <a href={t.nuoroda}>{t.rodomas}</a> : t.rodomas}</li>)}
+          {suTelefonu.map((a) => <li>{trumposPareigos(a.pareigos || a.vardas)}{'\u00a0'}– <Telefonas numeris={a.telefonas} zodis="tel." /></li>)}
           {k.epastas && <li><a href={`mailto:${k.epastas}`}>{k.epastas}</a></li>}
         </ul>
       </div>
