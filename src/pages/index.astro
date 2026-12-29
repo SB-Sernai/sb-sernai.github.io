@@ -30,7 +30,7 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
     <div class="wrap" data-laukia>
       <div class="week__head">
         <p class="week__today" data-siandien data-lenta hidden></p>
-        <h1 class="week__title" id="savaite">Ši savaitė bendrijoje</h1>
+        <h1 class="week__title" id="savaite">Artimiausia savaitė bendrijoje</h1>
         {savaites_tekstas && <p class="week__lead">{tarpai(savaites_tekstas)}</p>}
       </div>
 
@@ -47,8 +47,8 @@ const kitiTekstas = kiti.length > 1 ? `${kiti.slice(0, -1).join(', ')} ir ${kiti
         </div>
       </dl>
 
-      <ol class="week__strip" aria-label="Savaitės dienos" data-savaite data-lenta hidden></ol>
-      <p class="week__quiet" data-rami data-lenta hidden>Šią savaitę išvežimų ir renginių nenumatyta.</p>
+      <ol class="week__strip" aria-label="Artimiausios septynios dienos" data-savaite data-lenta hidden></ol>
+      <p class="week__quiet" data-rami data-lenta hidden>Artimiausią savaitę išvežimų ir renginių nenumatyta.</p>
       <p class="week__more"><a href="/tvarkarasciai/">Visi tvarkaraščiai</a></p>
     </div>
     <Siandien lenta={lenta} />

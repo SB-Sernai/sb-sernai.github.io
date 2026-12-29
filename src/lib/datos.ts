@@ -82,10 +82,6 @@ export function savaitesDiena(iso: Iso): number {
   return (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
 }
 
-export function pirmadienis(iso: Iso): Iso {
-  return pridetiDienu(iso, -savaitesDiena(iso));
-}
-
 const men = <T,>(sarasas: readonly T[], iso: Iso): T => sarasas[dalys(iso).menuo - 1] as T;
 
 /** „2026 m. rugsėjo 14 d.“ */

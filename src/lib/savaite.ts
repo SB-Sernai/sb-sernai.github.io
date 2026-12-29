@@ -1,8 +1,7 @@
 /* Savaitės lenta ir du svarbiausi faktai. Lentą piešia lankytojo naršyklė (src/scripts/diena.ts), nes tik ji
    žino, kuri diena šiandien; kuriant puslapį įrašomi tik duomenys. */
 import {
-  DIENOS, MENESIAI_KO, dalys, didzioji, dienaKada, dienosVardas, menesioDiena, pirmadienis,
-  pridetiDienu, savaitesDiena, type Iso,
+  MENESIAI_KO, dalys, didzioji, dienaKada, dienosVardas, menesioDiena, pridetiDienu, savaitesDiena, type Iso,
 } from './datos.ts';
 import { artimiausioSakinys, isvezimai, type IsvezimoDatos, type Rusis } from './atliekos.ts';
 import { sventes } from './sventes.ts';
@@ -37,12 +36,11 @@ export interface Diena {
   vardas: string;
   numeris: number;
   siandien: boolean;
-  praejusi: boolean;
-  /** Mėnesio pavadinimas – pirmoje dienoje ir prasidėjus naujam mėnesiui. */
+  /** Mėnesio pavadinimas – tik prasidėjus naujam mėnesiui: šiandienos mėnuo matomas datos eilutėje virš lentos. */
   menuo: string | null;
   /** Tos dienos švenčių pavadinimai. */
   sventes: string[];
-  /** Sekmadienis arba šventė – skaičius raudonas, kaip kalendoriuje. */
+  /** Sekmadienis arba šventė – dienos pavadinimas ir skaičius raudoni, kaip kalendoriuje. */
   raudona: boolean;
   /** null – ne sezonas; tuščias tekstas – tą dieną netiekiama. */
   vanduo: string | null;
@@ -52,12 +50,16 @@ export interface Diena {
 
 export const SEZONAS_BAIGTAS = 'Laistymo sezonas baigtas';
 
+/** Lentoje – šiandiena ir šešios tolesnės dienos. */
+const LENTOS_DIENU = 7;
+
 /** Kiek dienų po kūrimo tikima, kad vėlesnio grafiko tikrai nėra. Svetainė perkuriama kas savaitę, o vieną
     planinį paleidimą „GitHub“ gali ir praleisti. */
 const BE_GRAFIKO_DIENU = 14;
 
-/** Dienos, kurioms užtenka `sukurta` dieną įrašytų duomenų: nuo tos savaitės pradžios (su atsarga, jei lankytojo
-    laikrodis vėluoja) iki paskutinio žinomo išvežimo. */
+/** Kurią dieną atidarius puslapį užtenka `sukurta` dieną įrašytų duomenų: nuo savaitės prieš kūrimą (atsarga, jei
+    lankytojo laikrodis vėluoja) iki paskutinio žinomo išvežimo. Tolesnėms lentos dienoms atskiros ribos nereikia:
+    į puslapį įrašomi visi žinomi išvežimai ir renginiai nuo `nuo`, be pabaigos datos. */
 export function galiojimas(sukurta: Iso, datos: IsvezimoDatos): LentosDuomenys['galioja'] {
   const iki = [pridetiDienu(sukurta, BE_GRAFIKO_DIENU), ...Object.values(datos).flat()].sort().at(-1) as Iso;
   return { nuo: pridetiDienu(sukurta, -7), iki };
@@ -65,24 +67,24 @@ export function galiojimas(sukurta: Iso, datos: IsvezimoDatos): LentosDuomenys['
 
 /** Ar pagal įrašytus duomenis galima parodyti tos dienos lentą. */
 export const pakanka = ({ galioja }: LentosDuomenys, siandien: Iso): boolean =>
-  pirmadienis(siandien) >= galioja.nuo && siandien <= galioja.iki;
+  siandien >= galioja.nuo && siandien <= galioja.iki;
 
 export function savaite(d: LentosDuomenys, siandien: Iso): { dienos: Diena[]; rami: boolean } {
-  const pradzia = pirmadienis(siandien);
-  const dienos = DIENOS.map((vardas, i): Diena => {
-    const data = pridetiDienu(pradzia, i);
+  const dienos = Array.from({ length: LENTOS_DIENU }, (_, i): Diena => {
+    const data = pridetiDienu(siandien, i);
+    // Lenta prasideda bet kurią savaitės dieną, todėl vardas, vanduo ir spalva – pagal datą, ne pagal langelio vietą
+    const savaites = savaitesDiena(data);
     const { menuo, diena } = dalys(data);
     const svente = sventes(data);
     return {
       data,
-      vardas,
+      vardas: dienosVardas(data),
       numeris: diena,
-      siandien: data === siandien,
-      praejusi: data < siandien,
-      menuo: i === 0 || diena === 1 ? (MENESIAI_KO[menuo - 1] as string) : null,
+      siandien: i === 0,
+      menuo: i > 0 && diena === 1 ? (MENESIAI_KO[menuo - 1] as string) : null,
       sventes: svente,
-      raudona: i === 6 || svente.length > 0,
-      vanduo: d.vanduo.sezonas ? (d.vanduo.dienos[i] ?? '') : null,
+      raudona: savaites === 6 || svente.length > 0,
+      vanduo: d.vanduo.sezonas ? (d.vanduo.dienos[savaites] ?? '') : null,
       atliekos: isvezimai(d.datos, d.rusys, data),
       renginiai: d.renginiai.filter((r) => r.data === data),
     };
@@ -114,7 +116,7 @@ export const isvezimoSakinys = (d: LentosDuomenys, siandien: Iso): string =>
   artimiausioSakinys(d.datos, d.rusys, siandien);
 
 function dienosHtml(d: Diena): string {
-  const klases = ['day', d.siandien && 'is-today', d.praejusi && 'is-past', d.raudona && 'is-holiday'].filter(Boolean).join(' ');
+  const klases = ['day', d.siandien && 'is-today', d.raudona && 'is-holiday'].filter(Boolean).join(' ');
   const zyma = d.siandien ? '<span class="day__flag">Šiandien</span>'
     : d.menuo ? `<span class="day__month">${d.menuo} mėn.</span>` : '';
   const irasai = d.sventes.map((s) => `<li class="day__holiday">${html(s)}</li>`);

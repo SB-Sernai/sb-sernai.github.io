@@ -14,12 +14,11 @@ html:not(.js) .nav-toggle { display: none; }
 .week__be { max-width: var(--eilute); }
 .week__be a { color: #fff; font-weight: 700; }
 
-/* Savaitės lentoje, kaip kalendoriuje, sekmadienio ir šventės skaičius raudonas. Šventės pavadinimas – pirma
-   langelio eilutė ir paprastas tekstas: nuo jo renginys skiriasi rėmeliu ir nuoroda */
-.day.is-holiday .day__num, .day__holiday { color: var(--svarbu); }
+/* Savaitės lentoje, kaip kalendoriuje, sekmadienio ir šventės pavadinimas bei skaičius raudoni. Šventės
+   pavadinimas – pirma langelio eilutė ir paprastas tekstas: nuo jo renginys skiriasi rėmeliu ir nuoroda */
+.day.is-holiday :is(.day__name, .day__num), .day__holiday { color: var(--svarbu); }
 .day__holiday { flex-basis: 100%; font-size: var(--t-sm); font-weight: 600; line-height: 1.3; }
-/* Praėjusi diena priblankinta; kontrastas ir tada 4,7:1 */
-.day.is-past.is-holiday .day__num, .day.is-past .day__holiday { opacity: 0.85; }
+
 
 /* „Tel. +370 …“ į kitą eilutę keliama visa kartu. Laužoma tik tada, kai netelpa į visą plotį (tekstą labai
    padidinus), todėl puslapis ir tada neslenka į šoną */
@@ -203,6 +202,13 @@ html:has(.lightbox[open]) { overflow: hidden; }
 
 /* „Facebook“ rėmelis šalia ilgo sąrašo neištempiamas per visą jo aukštį */
 .fb { align-self: start; }
+
+/* Kompiuteris */
+@media (min-width: 62.01rem) {
+  /* Septyni langeliai greta siauresniame ekrane ankšti: kad „Komunalinės atliekos“ tilptų neįeidamos į paraštę,
+     ji 993 px plotyje perpus mažesnė, toliau tolygiai didėja ir nuo ~1270 px yra įprasta */
+  .day { padding-inline: clamp(0.35rem, 3vw - 1.25rem, var(--s-3)); }
+}
 
 /* Dokumentų paieška */
 .doc-search + .empty { margin-top: var(--s-5); }

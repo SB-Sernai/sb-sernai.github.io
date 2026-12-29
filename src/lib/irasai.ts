@@ -139,7 +139,7 @@ export async function atliekuGrafikai(): Promise<MetuGrafikas[]> {
   return [...pagalMetus.values()].sort((a, b) => a.metai - b.metai);
 }
 
-/** Duomenys savaitės lentai, kurią piešia naršyklė: nuo šios savaitės pradžios iki grafiko pabaigos. */
+/** Duomenys savaitės lentai, kurią piešia naršyklė: nuo savaitės prieš kūrimą iki grafiko pabaigos. */
 export async function lentosDuomenys(): Promise<LentosDuomenys> {
   const visos = sujungti((await atliekuGrafikai()).map((g) => g.datos));
   const galioja = galiojimas(SIANDIEN, visos);
