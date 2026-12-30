@@ -68,3 +68,41 @@ export async function atidarytiCms(page: Page): Promise<void> {
   await prisijungti(page).click();
   await page.locator('#nc-root nav, #nc-root main').first().waitFor();
 }
+
+/** CMS vietinės repozitorijos režimu („Work with Local Repository“): katalogo pasirinkimo langas vietoj disko grąžina
+    naršyklės failų sistemos katalogą su `failai`. Taip įrašas atidaromas su turiniu – bandomoji saugykla tuščia. */
+export async function atidarytiVietineSaugykla(page: Page, failai: Record<string, string>): Promise<void> {
+  await page.addInitScript(() => {
+    (window as unknown as { showDirectoryPicker: () => Promise<unknown> }).showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('repo');
+  });
+  await page.goto('/admin/index.html');
+  await page.evaluate(async (visi) => {
+    const saknis = await (await navigator.storage.getDirectory()).getDirectoryHandle('repo', { create: true });
+    for (const [kelias, tekstas] of visi) {
+      const dalys = kelias.split('/');
+      let katalogas = saknis;
+      for (const d of dalys.slice(0, -1)) katalogas = await katalogas.getDirectoryHandle(d, { create: true });
+      const w = await (await katalogas.getFileHandle(dalys.at(-1)!, { create: true })).createWritable();
+      await w.write(tekstas);
+      await w.close();
+    }
+    // CMS katalogą priima tik tada, kai jame yra .git
+  }, Object.entries({ '.git/HEAD': 'ref: refs/heads/main\n', ...failai }));
+  await page.getByRole('button', { name: /local repository/i }).click();
+  await page.locator('#nc-root nav, #nc-root main').first().waitFor();
+}
+
+/** Katalogo failai vietinėje saugykloje: vardas → turinys (nuotraukoms – tik tipas pagal pirmus baitus). */
+export const vietiniaiFailai = (page: Page, katalogas: string): Promise<Record<string, string>> => page.evaluate(async (kelias) => {
+  const rasti: Record<string, string> = {};
+  try {
+    let k = await (await navigator.storage.getDirectory()).getDirectoryHandle('repo');
+    for (const d of kelias.split('/')) k = await k.getDirectoryHandle(d);
+    for await (const [vardas, f] of k as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+      if (f.kind !== 'file') continue;
+      const turinys = await (await (f as FileSystemFileHandle).getFile()).text();
+      rasti[vardas] = turinys.startsWith('RIFF') && turinys.slice(8, 12) === 'WEBP' ? 'WebP' : turinys;
+    }
+  } catch { /* katalogo dar nėra */ }
+  return rasti;
+}, katalogas);

@@ -1,21 +1,42 @@
 ---
+import Portretas from '../components/Portretas.astro';
 import PuslapioAntraste from '../components/PuslapioAntraste.astro';
 import Telefonas from '../components/Telefonas.astro';
 import Maketas from '../layouts/Maketas.astro';
 import { kontaktai } from '../lib/duomenys.ts';
+import { portretas } from '../lib/portretai.ts';
 import { adresas } from '../lib/tekstas.ts';
 const k = kontaktai();
+/* Kol grupėje nė vienas neturi nuotraukos, ji rodoma be portretų. Atsiradus bent vienai, kiti gauna lentelę su inicialais */
+const suPortretais = async <T extends { nuotrauka: string }>(zmones: T[]) => {
+  const visi = await Promise.all(zmones.map(async (z) => ({ ...z, dydziai: await portretas(z.nuotrauka) })));
+  return { visi, yra: visi.some((z) => z.dydziai.length > 0) };
+};
+const asmenys = await suPortretais(k.asmenys);
+const valdyba = await suPortretais(k.valdyba);
 ---
 <Maketas pavadinimas="Kontaktai" aprasas="Sodininkų bendrijos „Šernai“ valdybos, buhalterės ir santechniko telefonai, buveinės adresas ir mokėjimo rekvizitai.">
   <PuslapioAntraste pavadinimas="Kontaktai" ivadas={adresas(k.adresas)} />
   <section class="section">
     <div class="wrap stack stack--loose">
-      {k.asmenys.length > 0 && (
-        <div class="people">
-          {k.asmenys.map((a) => (
+      {asmenys.visi.length > 0 && (
+        <div class:list={['people', asmenys.yra && 'people--portraits']}>
+          {asmenys.visi.map((a) => (
             <div class="person">
-              {a.pareigos && <p class="person__role">{a.pareigos}</p>}
-              {a.vardas && <p class="person__name">{a.vardas}</p>}
+              {asmenys.yra ? (
+                <Fragment>
+                  <Portretas {...a} plotis={96} sizes="(max-width: 48rem) 72px, 96px" />
+                  <div class="person__who">
+                    {a.pareigos && <p class="person__role">{a.pareigos}</p>}
+                    {a.vardas && <p class="person__name">{a.vardas}</p>}
+                  </div>
+                </Fragment>
+              ) : (
+                <Fragment>
+                  {a.pareigos && <p class="person__role">{a.pareigos}</p>}
+                  {a.vardas && <p class="person__name">{a.vardas}</p>}
+                </Fragment>
+              )}
               {a.telefonas && <p class="person__phone"><Telefonas numeris={a.telefonas} class="person__tel" /></p>}
               {a.pastaba && <p class="person__note">{a.pastaba}</p>}
             </div>
@@ -43,10 +64,22 @@ const k = kontaktai();
         </dl>
       </div>
 
-      {k.valdyba.length > 0 && (
+      {valdyba.visi.length > 0 && (
         <div>
           <h2 class="doc-group__title">Valdyba</h2>
-          <ul class="notes">{k.valdyba.map((v) => <li>{v}</li>)}</ul>
+          {valdyba.yra ? (
+            <ul class="board">
+              {valdyba.visi.map((v) => (
+                <li class="member">
+                  <Portretas {...v} plotis={72} sizes="72px" />
+                  <div class="member__text">
+                    <p class="member__name">{v.vardas}</p>
+                    {v.pareigos && <p class="member__role">{v.pareigos}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : <ul class="notes">{valdyba.visi.map((v) => <li>{v.pareigos ? `${v.vardas} (${v.pareigos})` : v.vardas}</li>)}</ul>}
         </div>
       )}
     </div>

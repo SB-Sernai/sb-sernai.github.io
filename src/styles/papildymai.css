@@ -57,6 +57,71 @@ html:not(.js) .nav-toggle { display: none; }
   }
 }
 
+/* Žmonių nuotraukos Kontaktuose. Kol nė vienas grupės žmogus jos neturi, šių klasių puslapyje nėra. Rėmelio dydis – px:
+   padidinus tekstą, nuotrauka lieka ryški ir neatima vietos vardui */
+.portrait {
+  flex: none;
+  overflow: hidden;
+  width: 72px;
+  height: 90px;
+  border: 1px solid var(--linija);
+  border-radius: var(--kampas);
+  background: var(--stiklas);
+}
+.portrait img { width: 100%; height: 100%; object-fit: cover; }
+/* Kaip logotipo lentelė, tik be varžtų */
+.portrait--initials {
+  display: grid;
+  place-items: center;
+  border-color: var(--emale);
+  background: var(--emale);
+  box-shadow: inset 0 0 0 1px var(--emale), inset 0 0 0 2.5px #fff;
+  color: #fff;
+  font-family: var(--sriftas-antrastems);
+  font-weight: 800;
+  font-size: 27px;
+  line-height: 1;
+  padding-bottom: 0.08em;
+}
+/* Greta: nuotrauka – nauja pirmoji bendra eilutė, kitos pasislenka per vieną */
+@media (min-width: 48.01rem) {
+  .person__who { display: contents; }
+  .people--portraits .portrait { width: 96px; height: 120px; margin-bottom: var(--s-3); }
+  .people--portraits .portrait--initials { font-size: 36px; }
+}
+@media screen and (min-width: 48.01rem) {
+  @supports (grid-template-rows: subgrid) {
+    .people--portraits .person { grid-row: span 5; }
+    .people--portraits .portrait { grid-row: 1; }
+    .people--portraits .person__role { grid-row: 2; }
+    .people--portraits .person__name { grid-row: 3; }
+    .people--portraits .person__phone { grid-row: 4; }
+    .people--portraits .person__note { grid-row: 5; }
+  }
+}
+/* Telefone: kairėje nuotrauka, dešinėje pareigos ir vardas, po jais per visą plotį – telefonas ir pastaba. Vardo dalies
+   plotis – ilgiausias žodis: jam šalia nuotraukos netilpus (labai ilga pavardė, padidintas tekstas), visa dalis nusileidžia
+   po nuotrauka, o žodis nelaužomas */
+@media screen and (max-width: 48rem) {
+  .people--portraits .person { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-3); }
+  .person__who { flex: 1 1 auto; width: min-content; min-width: 0; }
+  .people--portraits .person__name { font-size: clamp(var(--t-md), 5.95vw, var(--t-lg)); }
+  .people--portraits :is(.person__phone, .person__note) { flex-basis: 100%; }
+}
+@media screen and (max-width: 22.5rem) {
+  .people--portraits .person { padding-inline: var(--s-4); }
+}
+/* Valdyba su nuotraukomis: linija – virš kiekvieno nario, todėl nepilna paskutinė eilutė tuščių langelių nepalieka */
+@media screen {
+  .board { display: grid; gap: 0 var(--s-6); }
+  .member { display: flex; align-items: center; gap: var(--s-4); padding-block: var(--s-4); border-top: 1px solid var(--linija); }
+  .member__text { flex: 1; min-width: 0; }
+  .member__name { font-weight: 600; line-height: 1.3; }
+  .member__role { color: var(--pilka); font-size: var(--t-sm); }
+}
+@media screen and (min-width: 48.01rem) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media screen and (min-width: 62.01rem) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 /* Kiekvienų metų grafikas: „artimiausias išvežimas“ – tik prie pirmo rodomo */
 .metai:not([hidden]) ~ .metai { margin-top: var(--s-7); }
 .metai:not([hidden]) ~ .metai .status { display: none; }
@@ -310,7 +375,15 @@ html:has(.lightbox[open]) { overflow: hidden; }
 @media print {
   @page { size: A4 portrait; margin: 14mm 15mm; }
 
-  .pager, .fb, .js-only { display: none !important; }
+  .pager, .fb, .js-only, .portrait { display: none !important; }
+
+  /* Valdyba spausdinama tokiu pat sąrašu, nesvarbu, ar yra nuotraukų (žr. .notes) */
+  .board { display: grid; gap: var(--s-2); max-width: var(--eilute); }
+  .member { position: relative; padding-left: 1.2em; }
+  .member::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 0.5em; height: 0.5em; background: var(--medetka); border-radius: 1px; }
+  .member p { display: inline; }
+  .member__role::before { content: " ("; }
+  .member__role::after { content: ")"; }
 
   /* Tvarkaraščių puslapyje spausdinami tik lapai */
   .has-sheets > :not(.sheet) { display: none !important; }

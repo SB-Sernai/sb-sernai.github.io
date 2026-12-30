@@ -14,6 +14,9 @@ export const MINIATIUROS = [360, 640];
 export const DIDESNES = [...MINIATIUROS, 960];
 /** Naujienos ar renginio nuotrauka; tekste esančioms tie patys dydžiai nurodyti astro.config.mjs. */
 export const STRAIPSNIO = [760, 1100];
+/** Žmogaus nuotrauka Kontaktuose: didžiausias rėmelis – 96 × 120 px, telefone – 72 × 90 px. Pirmasis dydis – 2×
+    ekranams, antrasis – 3×. */
+export const PORTRETO = [192, 288];
 /** Iki tiek /admin sumažina nuotrauką prieš įkeldamas (config.yml, raster_image). */
 export const IKELIAMA = 1600;
 

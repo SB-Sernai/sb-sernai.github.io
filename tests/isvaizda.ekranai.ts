@@ -7,6 +7,8 @@ const PUSLAPIAI = [
   '/', '/naujienos/', '/naujienos/2/', '/naujienos/2026-07-25-visi-laukai/', '/renginiai/', '/renginiai/2026-08-01-bandomasis/',
   '/tvarkarasciai/', '/galerija/', '/galerija/2026-07-20-bandomasis/', '/dokumentai/', '/kontaktai/', '/privatumas/', '/404.html',
 ];
+/** Kontaktai, kai nuotraukas turi dalis arba visi žmonės (tests/serveris.mjs) – tikroje svetainėje tokių adresų nėra. */
+const SU_PORTRETAIS = ['/dalis/kontaktai/', '/visi/kontaktai/'];
 const EKRANAI: [number, number][] = [
   [320, 640], [360, 740], [390, 844], [430, 932], [844, 390], [600, 960], [768, 1024], [820, 1180],
   [1024, 768], [1180, 820], [1280, 800], [1440, 900], [1920, 1080],
@@ -62,7 +64,7 @@ for (const [width, height] of EKRANAI) {
       page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') klaidos.push(`konsolė: ${m.text()}`); });
       page.on('pageerror', (e) => klaidos.push(`skriptas: ${e.message}`));
       page.on('request', (r) => { if (!r.url().startsWith(baseURL ?? '') && !/^(?:data|blob):/.test(r.url()) && !page.url().endsWith('/admin/bukle/')) klaidos.push(`išorinė užklausa: ${r.url()}`); });
-      for (const p of PUSLAPIAI) {
+      for (const p of [...PUSLAPIAI, ...SU_PORTRETAIS]) {
         await page.goto(p);
         await page.evaluate(() => document.fonts.ready);
         const r = await patikrinti(page, telefonas);

@@ -21,7 +21,8 @@ Prieš siunčiant: `npm run build`. Pakeitus kodą ar išvaizdą – dar `npm ru
 
 ```
 src/content/      turinio kolekcijos (naujienos, renginiai, dokumentai, albumai, atlieku-grafikai, puslapiai)
-src/data/         nustatymai: atliekos, atlieku-rusys, vanduo, kontaktai, svetaine; atlieku-patikra – rašo importas
+src/data/         nustatymai: atliekos, atlieku-rusys, vanduo, kontaktai, svetaine; atlieku-patikra – rašo importas;
+                  kontaktu-nuotraukos/ – kontaktinių asmenų ir valdybos narių nuotraukos
 src/content.config.ts   kolekcijų schemos
 src/lib/          logika be naršyklės ir be „Astro“ priklausomybių (išskyrus irasai.ts) – ją tikrina testai
 src/scripts/      naršyklės skriptai (be jų nerodoma tik savaitės lenta ir dienos žymėjimai); diena.ts – kuri diena
@@ -43,7 +44,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 
 - Laukas keičiamas trijose vietose kartu: `src/content.config.ts` (arba `src/lib/duomenys.ts`), `public/admin/config.yml` ir jį rodantis puslapis.
 - Schemos tyčia atlaidžios: valdybos nario klaida neturi sustabdyti kūrimo. Netinkama reikšmė laikoma neįvesta, įrašas be pavadinimo ar datos, dingęs PDF ar nuotrauka praleidžiami, o apie tai įspėjama (`ispeti()`; „Actions“ lange – geltonas pranešimas).
-- Nuotraukos laikomos prie kolekcijos (`src/content/<kolekcija>/nuotraukos/`), miniatiūros sukuriamos kuriant. PDF – `public/dokumentai/`.
+- Nuotraukos laikomos prie kolekcijos (`src/content/<kolekcija>/nuotraukos/`), miniatiūros sukuriamos kuriant. PDF – `public/dokumentai/`. Kontaktų nuotraukos – `src/data/kontaktu-nuotraukos/` (žr. „Kontaktų nuotraukos“).
 - Iš `public/dokumentai/` publikuojami tik failai, į kuriuos nurodo bent vienas sukurtas puslapis (sąrašas, priedas, nuoroda tekste). Kiti iš `dist/` pašalinami, o jų vardai išvedami „Actions“ lange (`src/lib/publikuojami-dokumentai.ts`). Taip ištrinto įrašo dokumentas nebeatsidaro tiesiogine nuoroda. Repozitorijoje failai lieka – ten jų automatiškai netrinti.
 - Naujienos ir renginio failo vardas – `YYYY-MM-DD-pavadinimas`; jis yra ir puslapio adresas, todėl vėliau nekeičiamas.
 - Laisvo puslapio (`puslapiai`) vardas negali sutapti su esamu skyriumi – toks praleidžiamas.
@@ -65,7 +66,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
   2. iškart po jos dėti `<Siandien />` (pirmajai lentos daliai – `<Siandien lenta={lenta} />` su duomenimis);
   3. `<Maketas diena>`;
   4. sutvarkyti ją `diena.ts` funkcijoje `tikslinti()`, skaičiavimus laikant `src/lib/savaite.ts`, `datos.ts`, `atliekos.ts`.
-- Savaitės lenta – šiandiena ir šešios tolesnės dienos (`savaite()`), praėjusių dienų joje nėra. Ji gali prasidėti bet kurią savaitės dieną, todėl dienos vardas, vandens laikas ir raudona spalva imami pagal datą (`savaitesDiena()`), ne pagal langelio numerį. Mėnesio pavadinimas – tik prie mėnesio pirmosios dienos ir tik jei ji ne šiandiena (iki 360 px ekrane nerodomas).
+- Savaitės lenta – šiandiena ir šešios tolesnės dienos (`savaite()`), praėjusių dienų joje nėra. Ji gali prasidėti bet kurią savaitės dieną, todėl dienos vardas, vandens laikas ir raudona spalva imami pagal datą (`savaitesDiena()`), ne pagal langelio numerį. Mėnesio pavadinimas – tik prie mėnesio pirmosios dienos ir tik jei ji ne šiandiena; ekrane iki 352 px žodis „mėn.“ nerodomas (`day__month-word`), kad tilptų šalia dienos vardo.
 - Švenčių dienos – `src/lib/sventes.ts` (Darbo kodekso 123 str. 1 d.); pasikeitus įstatymui, taisoma tik ten. Velykos, Motinos ir Tėvo diena skaičiuojamos. Rodomos tik savaitės lentoje: šventės ir sekmadienio pavadinimas ir skaičius raudoni (`is-holiday`), šventės pavadinimas – pirma langelio eilutė. Ar savaitė rami, nuo švenčių nepriklauso. Tuščios dienos langelyje sąrašo nėra.
 - Praėjusių mėnesių eilutes Tvarkaraščiuose (`is-past`), kaip ir `is-now` bei `is-next`, pažymi naršyklė. Vandens lentelė ne sezono metu prislopinama kuriant (`is-off`): sezonas – ne data, o nustatymas, todėl kūrimo režimo `?sezonas=` šios dalies nekeičia.
 - `data-lenta` – rodoma tik nustačius dieną, `data-be-lentos` – tik nenustačius. Jei skriptas neveikia arba įrašytų duomenų šiandienai nebepakanka (`pakanka()`), pagrindiniame puslapyje rodomas atsarginis sakinys, o Tvarkaraščiai – be žymėjimo.
@@ -80,6 +81,16 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - `getImage()` kviesti tik su `layout: 'none'`: kitaip „Astro“ dėl bendros `constrained` nuostatos sukuria visą dydžių rinkinį. `<Image>` albumams nenaudoti – `Nuotrauka.astro`.
 - Išmatuota (2026-12-29, 1600 px nuotraukos): viena su miniatiūromis užima 279 KB, 1000 nuotraukų be podėlio sukuriama per 49 s, su podėliu – per 12 s. Pakeitus dydžius ar kokybę, permatuoti ir pataisyti `NUOTRAUKOS_KOEFICIENTAS` ir `NUOTRAUKOS_PEDSAKAS` (`src/lib/bukle.ts`).
 - Sukurtos miniatiūros tarp kūrimų laikomos „Actions“ podėlyje (`withastro/action`, išsaugoma iškart po sėkmingo kūrimo). „GitHub“ podėlį ištrina, jei jis nenaudotas 7 dienas arba visi viršija 10 GB – tada kitas kūrimas vieną kartą trunka ilgiau. Savaitinis darbas jį paprastai išlaiko gyvą; papildomų planinių darbų tam nekurti. `prebuild` trina tik turinio podėlį (`data-store.json`), ne nuotraukų.
+
+## Kontaktų nuotraukos
+
+- `src/data/kontaktai.yml`: `asmenys[].nuotrauka` ir `valdyba[].nuotrauka`, abi neprivalomos. `valdyba` – objektai (`vardas`, `pareigos`, `nuotrauka`); senas pavidalas – tekstų sąrašas – irgi suprantamas (`nariai` faile `duomenys.ts`), nes tokį gali įrašyti seniau atidarytas administravimo langas.
+- Kol sąraše nuotraukos neturi niekas, jis rodomas be portretų. Pridėjus bent vieną, visi to sąrašo žmonės gauna vienodo dydžio rėmelį: neturintys nuotraukos – inicialus. Asmenys ir valdyba sprendžiami atskirai (`suPortretais()`, `kontaktai.astro`).
+- Iškarpas 4:5 daro `src/lib/portretai.ts`, publikuoja `src/pages/portretai/[failas].webp.ts`, dydžiai – `PORTRETO` (`nuotraukos.ts`). „Astro“ paveikslėliai čia netinka: jie nemoka palikti 30 % nuo viršaus, o sugadintas failas sustabdytų kūrimą. Vietoj jo rodomi inicialai ir įspėjama.
+- Įkeltas failas nepublikuojamas – tik iškarpos be metaduomenų, vardu iš turinio atspaudo (žmogaus vardo adrese nėra). Nuotrauka, kurios niekas nerodo, nepublikuojama visai.
+- Pašalinus nuotrauką iš įrašo, jos failas lieka repozitorijoje. Ištrinti: `/admin` → „Assets“ → „All Assets“. „Git“ istorijoje failas lieka ir tada.
+- Portretai – papuošimas prie vardo: `alt=""`, inicialai `aria-hidden`. Spaudinyje jų nėra.
+- Bandomieji puslapiai (`tests/serveris.mjs`): `/kontaktai/` – be nuotraukų, `/dalis/kontaktai/` – dalis su jomis, `/visi/kontaktai/` – visi. Testuose – tik piešiniai, ne žmonių nuotraukos.
 
 ## Talpa ir būklė
 
@@ -127,7 +138,7 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Trys pakopos: telefonas (iki 48rem), planšetė stačiai (iki 62rem), kompiuteris. Tikrinama nuo 320 px; ir ten antraščių žodžiai nelaužomi, o atliekų lentelė telpa be slinkimo.
 - Meniu punktai – `Antraste.astro`; „Pradžia“ aktyvi tik pačiame `/`. Nuo 993 px visi septyni telpa vienoje eilutėje šalia logotipo (atsarga ~25 px) – pridėjus aštuntą, mažinti tarpus. Mygtuko užrašai „Meniu“ ir „Uždaryti“ abu yra HTML vienoje vietoje, matomą parenka CSS pagal `aria-expanded`, todėl plotis nesikeičia.
 - Tvarkaraščių inkarai `#atliekos` ir `#vanduo` – ant viso skyriaus, nes praėjusių metų grafikas su savo antrašte paslepiamas.
-- Kontaktų kortelės greta naudoja bendras eilutes (`subgrid`): pareigos, vardas, telefonas, pastaba. Pridedant eilutę, pataisyti `span 4`.
+- Kontaktų kortelės greta naudoja bendras eilutes (`subgrid`): pareigos, vardas, telefonas, pastaba (`span 4`), o su nuotraukomis (`people--portraits`) pirmoji dar ir portretas (`span 5`, `papildymai.css`). Pridedant eilutę, pataisyti abi.
 - Liečiami valdikliai – ne mažesni kaip 44 px. Kas neveikia be JavaScript, žymima klase `js-only`.
 - Viešuose puslapiuose – jokių išorinių užklausų, slapukų ir naršyklės saugyklos, todėl slapukų pranešimo nėra (tikrina `isvaizda.ekranai.ts`). „Facebook“ įkeliamas tik paspaudus. Į „GitHub“ API kreipiasi tik būklės puslapis ir rodiklis.
 - Spausdinimui – atskiri A4 lapai (`Lapas.astro`), ekrane nematomi.
@@ -148,10 +159,11 @@ tests/pavyzdziai/ įrašyti šaltinio atsakymai ir bandomasis turinys (išgalvot
 - Sąrašo santraukoje skaičių rašyti `{{slug}}`, ne `{{metai}}`: skaičiaus lauką CMS rodo su skyrikliu („2,027“).
 - `skip_ci` nenurodyta tyčia: kiekvienas išsaugojimas publikuojamas, o mygtukas yra vienas – „Save“. Nurodžius bet kurią reikšmę, atsirastų „Publish Changes“ ir „Save without Publishing“, o mygtukas vadintųsi kitaip – tada taisyti ir užuominas.
 - Išjungta tai, ko valdybos nariui nereikia: peržiūra, antra skiltis, „AI Assistant“, adreso (`slug`) keitimas. „Save as Template…“ konfigūracija nepaslepiama.
+- Pakeitus lauko pavidalą, jau atidarytas langas dirba su sena konfigūracija, kol neperkraunamas: nesuprasto lauko nekeičia, bet jį redaguojant įrašo seną pavidalą vietoj viso sąrašo. Todėl schema turi suprasti abu, o administratoriui pasakyti langą perkrauti.
 - Jungikliai (`boolean`) – su `required: false`, kitaip jie pažymimi raudona žvaigždute. Išjungtas jungiklis vis tiek įrašomas kaip `false`.
-- Failų vietos: nuotraukos – tik įrašo kataloge (`folders: [entry]`), PDF – tik `public/dokumentai` (`folders: [field, global]`). Be šių nuostatų naujienos PDF patektų tarp nuotraukų.
+- Failų vietos: nuotraukos – tik įrašo kataloge (`folders: [entry]`), PDF – tik `public/dokumentai` (`folders: [field, global]`), kontaktų nuotraukos – tik `src/data/kontaktu-nuotraukos` (`folders: [field]`; ten jos sumažinamos iki 800 px). Be šių nuostatų naujienos PDF patektų tarp nuotraukų.
 - Nuotraukos tekste – be antraštės ir nuorodos (`image_fields`): jas CMS rašo HTML žymomis, o tokių nuotraukų „Astro“ neapdoroja.
-- Išbandyti be prisijungimo: `npm run dev` → `/admin/index.html` → „Work with Local Repository“ (Chrome arba Edge); po bandymo pakeitimus atšaukti.
+- Išbandyti be prisijungimo: `npm run dev` → `/admin/index.html` → „Work with Local Repository“ (Chrome arba Edge); po bandymo pakeitimus atšaukti. Testuose tą patį daro `atidarytiVietineSaugykla()` (`tests/cms.ts`): katalogas – naršyklės failų sistemoje, todėl atšaukti nieko nereikia.
 - Įrašų žinutės: bendros (`backend.commit_messages`) skirtos vieno failo skiltims, kolekcijos naudoja savo (`&zinutes`). Vieno failo skilčiai `{{collection}}` virsta žodžiu „Failai“ naršyklės kalba, todėl ten jo nėra. Naujai kolekcijai pridėti `commit_messages: *zinutes`.
 - `papildymai.js` ranka išsaugotą metų grafiką pažymi `saltinis: rankinis`.
 

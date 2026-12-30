@@ -45,7 +45,30 @@ test('dydžiai pagal kategorijas: jų suma – visas dist/', () => {
     { kelias: '_astro/a.VGyDo8f8.webp', baitai: 100 }, { kelias: '_astro/a.css', baitai: 7 }, { kelias: 'dokumentai/a.pdf', baitai: 50 },
     { kelias: 'dokumentai/index.html', baitai: 3 }, { kelias: 'index.html', baitai: 5 },
   ]);
-  assert.deepEqual(d, { nuotraukos: 100, dokumentai: 50, svetaine: 15, is_viso: 165, dokumentu: 1 });
+  assert.deepEqual(d, { nuotraukos: 100, dokumentai: 50, svetaine: 15, is_viso: 165, dokumentu: 1, portretai: { baitai: 0, kiekis: 0 } });
+});
+
+test('žmonių nuotraukos: skaičiuojamos kaip nuotraukos, bet vidutinio pėdsako nekeičia', () => {
+  assert.equal(kategorija('portretai/0a1b2c3d4e5f-288.webp'), 'nuotraukos');
+  assert.equal(kategorija('portretai/index.html'), 'svetaine');
+  const d = dydziai([{ kelias: '_astro/a.webp', baitai: 100 }, { kelias: 'portretai/aa-192.webp', baitai: 7 }, { kelias: 'portretai/aa-288.webp', baitai: 9 }, { kelias: 'portretai/bb-90.webp', baitai: 2 }]);
+  assert.equal(d.nuotraukos, 118);
+  assert.deepEqual(d.portretai, { baitai: 18, kiekis: 2 });
+
+  const dist = mkdtempSync(path.join(tmpdir(), 'sb-talpa-'));
+  try {
+    for (const k of ['admin', '_astro', 'portretai']) mkdirSync(path.join(dist, k));
+    const pradine = busena(0);
+    writeFileSync(path.join(dist, 'admin/busena.json'), JSON.stringify({ ...pradine, kiekiai: { ...pradine.kiekiai, nuotraukos: 40 } }));
+    writeFileSync(path.join(dist, '_astro/a.webp'), 'x'.repeat(400_000));
+    for (let i = 0; i < 8; i++) for (const p of [192, 288]) writeFileSync(path.join(dist, `portretai/${i}a-${p}.webp`), 'x'.repeat(1000));
+    const b = papildytiBusena(dist, 'abc', 6);
+    assert.equal(b.dydziai.nuotraukos, 416_000);
+    assert.equal(b.kiekiai.nuotraukos, 48);
+    assert.equal(b.nuotraukos_pedsakas, 10_000);
+  } finally {
+    rmSync(dist, { recursive: true, force: true });
+  }
 });
 
 test('būklės failas įskaičiuoja ir save', () => {

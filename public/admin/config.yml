@@ -391,9 +391,31 @@ collection_groups:
             fields:
               - { name: pareigos, label: Pareigos, widget: string }
               - { name: vardas, label: Vardas ir pavardė, widget: string, required: false }
+              - &portretas
+                name: nuotrauka
+                label: Nuotrauka
+                widget: image
+                required: false
+                choose_url: false
+                hint: "Nebūtina. Tinka įprasta telefonu daryta nuotrauka: svetainė ją sumažina ir apkarpo iki stačio rėmelio, todėl veidas turėtų būti maždaug kadro viduryje. Kelkite tik žmogui sutikus – svetainė vieša."
+                media_folder: /src/data/kontaktu-nuotraukos
+                public_folder: ./kontaktu-nuotraukos
+                media_libraries:
+                  # Repozitorija vieša, todėl didelis portretas joje nelaikomas; svetainei užtenka 288 × 360
+                  all: { transformations: { raster_image: { format: webp, quality: 80, width: 800, height: 800 } } }
+                  default: { config: { folders: [field] } }
               - { name: telefonas, label: Telefonas, widget: string, required: false, hint: "Rašykite, kaip patogu, pvz., 0 646 92112 arba +370 646 92112 – svetainėje bus rodoma +370 646 92112." }
               - { name: pastaba, label: Pastaba, widget: string, required: false }
-          - { name: valdyba, label: Valdybos nariai, label_singular: Valdybos narys, widget: list, required: false }
+          - name: valdyba
+            label: Valdybos nariai
+            label_singular: Valdybos narys
+            widget: list
+            required: false
+            summary: '{{vardas}}'
+            fields:
+              - { name: vardas, label: Vardas ir pavardė, widget: string }
+              - { name: pareigos, label: Pareigos valdyboje, widget: string, required: false, hint: "Nebūtina, pvz.: pirmininkas." }
+              - *portretas
           - { name: adresas, label: Buveinės adresas, widget: string }
           - { name: zemelapio_nuoroda, label: "Nuoroda į žemėlapį (palikus tuščią, sukuriama iš adreso)", widget: string, required: false }
           - { name: mokestiniai_lapai, label: Mokestinių lapų atsiėmimas, widget: text, required: false }

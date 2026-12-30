@@ -15,5 +15,5 @@ export default defineConfig({
     { name: 'chromium', use: { browserName: 'chromium' } },
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
-  webServer: { command: `node tests/serveris.mjs ${PRIEVADAS}`, port: PRIEVADAS, reuseExistingServer: false, timeout: 60_000 },
+  webServer: { command: `node tests/serveris.mjs ${PRIEVADAS}`, port: PRIEVADAS, reuseExistingServer: false, timeout: 90_000 },
 });

@@ -2,7 +2,7 @@
    daug naujienų, svarbus pranešimas, priedai, dokumentai, albumas su nuotraukomis, nepilni ir
    klaidingi įrašai. Pagrindas – tests/pavyzdziai/turinys, o ne tikras svetainės turinys: testai
    vykdomi prieš publikuojant ir neturi priklausyti nuo to, ką įvedė administratorius. */
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 import YAML from 'yaml';
@@ -11,8 +11,9 @@ const PAVYZDYS = 'tests/pavyzdziai/turinys';
 const PDF = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%${'x'.repeat(180_000)}\n%%EOF\n`;
 
 /** @param {'pilnas' | 'tuscias'} rusis
-    @param {string} vardas – katalogo vardas, kad vienu metu vykdomi testai vienas kitam netrukdytų */
-export async function paruostiTurini(rusis, vardas = rusis) {
+    @param {string} vardas – katalogo vardas, kad vienu metu vykdomi testai vienas kitam netrukdytų
+    @param {'visi' | 'dalis' | undefined} portretai – kas Kontaktuose turi nuotrauką; nenurodžius – niekas */
+export async function paruostiTurini(rusis, vardas = rusis, portretai = undefined) {
   const saknis = path.resolve('.bandymai', `turinys-${vardas}`);
   const viesas = path.resolve('.bandymai', `viesas-${vardas}`);
   for (const k of [saknis, viesas]) rmSync(k, { recursive: true, force: true });
@@ -40,9 +41,9 @@ export async function paruostiTurini(rusis, vardas = rusis) {
 
   cpSync(`${PAVYZDYS}/content`, path.join(saknis, 'content'), { recursive: true });
   rasyti('data/atlieku-patikra.yml', { patikrinta: '2027-01-04' });
-  const foto = async (f, w, h, spalva) => {
+  const foto = async (f, w, h, spalva, pasukimas = 1) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${spalva}"/><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 3}" fill="#f2b807"/><path d="M0 ${h}L${w / 3} ${h / 2}L${w / 1.5} ${h}Z" fill="#1b4d3a"/></svg>`;
-    await sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toFile(path.join(saknis, 'content', f));
+    await sharp(Buffer.from(svg)).withMetadata({ orientation: pasukimas }).jpeg({ quality: 80 }).toFile(path.join(saknis, 'content', f));
   };
   await Promise.all([
     foto('naujienos/nuotraukos/bandymas.jpg', 1600, 1067, '#8ab6cc'),
@@ -52,6 +53,7 @@ export async function paruostiTurini(rusis, vardas = rusis) {
     foto('albumai/nuotraukos/kvadratas.jpg', 1200, 1200, '#b7c7d9'),
     foto('albumai/nuotraukos/plati.jpg', 2000, 900, '#dcd3e6'),
   ]);
+  if (portretai) await paruostiPortretus();
   writeFileSync(path.join(saknis, 'content/albumai/nuotraukos/piesinys.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><rect width="800" height="600" fill="#c9d8b6"/><circle cx="400" cy="300" r="160" fill="#f2b807"/></svg>');
   mkdirSync(path.join(viesas, 'dokumentai/senas'), { recursive: true });
   for (const f of [
@@ -93,4 +95,35 @@ export async function paruostiTurini(rusis, vardas = rusis) {
   rasyti('content/puslapiai/bandomasis.md', { pavadinimas: 'Bandomasis puslapis', rodyti_porasteje: true }, pastraipa);
   rasyti('content/puslapiai/kontaktai.md', { pavadinimas: 'Užimtas adresas' }, pastraipa);
   return { SB_TURINYS: saknis, SB_VIESAS: viesas };
+
+  /** Žmonių „nuotraukos“ – tie patys piešiniai: skirtingų proporcijų, maža, pasukta (EXIF), sugadinta. */
+  async function paruostiPortretus() {
+    const p = '../data/kontaktu-nuotraukos';
+    mkdirSync(path.join(saknis, 'data/kontaktu-nuotraukos'), { recursive: true });
+    await Promise.all([
+      foto(`${p}/gulscia.jpg`, 1200, 800, '#8ab6cc'), foto(`${p}/stacia.jpg`, 800, 1200, '#c9d8b6'), foto(`${p}/kvadratas.jpg`, 900, 900, '#b7c7d9'),
+      foto(`${p}/maza.jpg`, 90, 60, '#d9c3a3'), foto(`${p}/pasukta.jpg`, 1200, 800, '#dcd3e6', 6),
+    ]);
+    writeFileSync(path.join(saknis, 'data/kontaktu-nuotraukos/sugadinta.webp'), 'tai ne nuotrauka');
+    writeFileSync(path.join(saknis, 'data/kontaktu-nuotraukos/niekieno.jpg'), 'į šį failą niekas nenurodo');
+    const k = YAML.parse(readFileSync(`${PAVYZDYS}/data/kontaktai.yml`, 'utf8'));
+    const n = (f) => ({ nuotrauka: `./kontaktu-nuotraukos/${f}` });
+    const [pirmininkas, buhaltere, santechnikas] = k.asmenys;
+    rasyti('data/kontaktai.yml', portretai === 'visi' ? {
+      ...k,
+      asmenys: [{ ...pirmininkas, ...n('gulscia.jpg') }, { ...buhaltere, vardas: 'Ona Marija Vasiliauskienė', ...n('stacia.jpg') }, { ...santechnikas, vardas: 'Šarūnas Žukas', ...n('kvadratas.jpg') }],
+      valdyba: [
+        { vardas: 'Vardenis Pavardenis', pareigos: 'pirmininkas', ...n('gulscia.jpg') }, { vardas: 'Vardenė Pavardenienė', ...n('pasukta.jpg') },
+        { vardas: 'Ilgavardė Ilgapavardaitytė', pareigos: 'pirmininko pavaduotoja', ...n('maza.jpg') }, { vardas: 'Ona Bandomoji', ...n('kvadratas.jpg') }, { vardas: 'Jonas Bandomasis', ...n('stacia.jpg') },
+      ],
+    } : {
+      // Kai kam nuotraukos nėra, jos failas dingęs arba sugadintas; valdyboje – ir seno pavidalo įrašas
+      ...k,
+      asmenys: [{ ...pirmininkas, ...n('stacia.jpg') }, { ...buhaltere, vardas: 'Ona Marija Vasiliauskienė', ...n('dingusi.jpg') }, santechnikas],
+      valdyba: [
+        { vardas: 'Vardenis Pavardenis', pareigos: 'pirmininkas', ...n('stacia.jpg') }, 'Vardenė Pavardenienė (pavaduotoja)', { pareigos: 'narys be vardo' },
+        { vardas: 'Šarūnas Žukas', ...n('sugadinta.webp') }, { vardas: 'Ilgavardė Ilgapavardaitytė', pareigos: 'narė', nuotrauka: '' }, { vardas: 'Ona Bandomoji', ...n('maza.jpg') },
+      ],
+    });
+  }
 }

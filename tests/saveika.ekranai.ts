@@ -118,7 +118,7 @@ test.describe('telefonas', () => {
   });
 
   test('tekstą padidinus iki 200 % puslapis neslenka į šoną', async ({ page }) => {
-    for (const p of ['/', '/tvarkarasciai/', '/kontaktai/', '/dokumentai/', '/naujienos/2026-07-25-visi-laukai/']) {
+    for (const p of ['/', '/tvarkarasciai/', '/kontaktai/', '/dalis/kontaktai/', '/visi/kontaktai/', '/dokumentai/', '/naujienos/2026-07-25-visi-laukai/']) {
       await page.goto(p);
       await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
       expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), p).toBe(0);
@@ -258,4 +258,10 @@ test('pasikeitus datai naršyklė patikslina puslapį', async ({ page }) => {
   await page.goto('/tvarkarasciai/');
   await expect(page.locator('[data-atliekos] tr.is-now th')).toHaveText('Rugpjūtis');
   await expect(page.locator('[data-vanduo-lentele] tr.is-now th')).toHaveText('Sekmadienis');
+});
+
+test('logotipo nuorodos vardas prasideda matomu tekstu', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.brand')).toHaveAccessibleName(/^Sodininkų bendrija Šernai\s?– pagrindinis puslapis$/);
+  await expect(page.locator('.brand')).not.toHaveAttribute('aria-label');
 });

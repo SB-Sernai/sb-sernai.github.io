@@ -10,11 +10,12 @@ asmenys:
     vardas: Julius Jonikis
     telefonas: 0 673 34285
 valdyba:
-  - Antanas Levickas (pirmininkas)
-  - Vaida Levickienė
-  - Edita Bertašienė
-  - Sigita Skyrienė
-  - Jūratė Malejeva
+  - vardas: Antanas Levickas
+    pareigos: pirmininkas
+  - vardas: Vaida Levickienė
+  - vardas: Edita Bertašienė
+  - vardas: Sigita Skyrienė
+  - vardas: Jūratė Malejeva
 adresas: Aušros al. 2, Žiaukų k., Priekulės sen., Klaipėdos r. sav.
 mokestiniai_lapai: Antradieniais, ketvirtadieniais 9–13 val. ir šeštadieniais 9–14 val. bendrijos būstinėje galite pasiimti mokestinius lapus. Kas antrą šeštadienį bendrijoje budi buhalterė. Nuo 2026 m. lapkričio 1 d. bendrijos pirmininkas ir buhalterė dirba nuotoliu.
 gavejas: Sodininkų bendrija „Šernai“

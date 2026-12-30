@@ -53,6 +53,14 @@ export function trumposPareigos(pareigos: string): string {
   return t.charAt(0).toLocaleUpperCase('lt') + t.slice(1);
 }
 
+/** Žmogaus inicialai: pirmojo ir paskutinio žodžio raidės; be vardo – pareigų pirmoji raidė. Skliaustuose įrašytos
+    pareigos („Vardenis Pavardenis (pirmininkas)“) – ne vardo dalis. */
+export function inicialai(vardas: string, pareigos = ''): string {
+  const raides = (t: string): string[] => t.replace(/\([^)]*\)?/g, ' ').split(/\s+/).flatMap((z) => /\p{L}/u.exec(z) ?? []);
+  const v = raides(vardas);
+  return (v.length ? [v[0], ...v.slice(1).slice(-1)] : raides(pareigos).slice(0, 1)).join('').toLocaleUpperCase('lt');
+}
+
 /** Neskaidomi tarpai: „14 d.“ ir „8–10 val.“ neišskiriami per dvi eilutes, brūkšnys nepradeda eilutės. */
 export const tarpai = (t: string): string =>
   t.replace(/(\d) (?=(?:d|m|val|min|mėn|a|p|kv|proc|Eur|eur)\.|€|%)/g, '$1\u00a0').replace(/ (?=[–—] )/g, '\u00a0');

@@ -1,5 +1,5 @@
 /* src/data/*.yml skaitymas. Neužpildyti ar netinkami laukai pakeičiami tuščiais. */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { z } from 'astro/zod';
@@ -81,10 +81,28 @@ export function vanduo(): Vanduo & { pastabos: string[] } {
   };
 }
 
+/** Žmonių nuotraukos – šalia kontaktai.yml. /admin jas ten padeda pats (config.yml, laukas „Nuotrauka“). */
+const PORTRETAI = 'data/kontaktu-nuotraukos';
+
+/** Įkeltos nuotraukos kelias diske arba ''. Svarbus tik failo vardas: visos nuotraukos – viename kataloge. */
+const portretoFailas = z.unknown().optional().transform((v): string => {
+  if (typeof v !== 'string' || !v.trim()) return '';
+  const failas = path.join(TURINYS, PORTRETAI, path.posix.basename(v.trim().replaceAll('\\', '/')));
+  if (statSync(failas, { throwIfNoEntry: false })?.isFile()) return failas;
+  ispeti(`kontaktai: nerastas nuotraukos failas „${v}“ – žmogus rodomas be nuotraukos`);
+  return '';
+});
+
+const NARYS = z.object({ vardas: tekstas, pareigos: tekstas, nuotrauka: portretoFailas });
+/** Narys – { vardas, pareigos, nuotrauka }. Priimamas ir senas pavidalas – vien tekstas: taip narius įrašytų /admin
+    langas, atidarytas dar su sena konfigūracija. */
+const nariai = z.unknown().optional().transform((v) => (Array.isArray(v) ? v : [])
+  .map((x: unknown) => NARYS.parse(x && typeof x === 'object' && !Array.isArray(x) ? x : { vardas: x })).filter((x) => x.vardas));
+
 export function kontaktai() {
   const k = skaityti('kontaktai.yml', z.object({
-    asmenys: z.array(z.object({ pareigos: tekstas, vardas: tekstas, telefonas: tekstas, pastaba: tekstas })).catch([]),
-    valdyba: tekstai,
+    asmenys: z.array(z.object({ pareigos: tekstas, vardas: tekstas, telefonas: tekstas, pastaba: tekstas, nuotrauka: portretoFailas })).catch([]),
+    valdyba: nariai,
     adresas: tekstas,
     zemelapio_nuoroda: tekstas,
     mokestiniai_lapai: tekstas,

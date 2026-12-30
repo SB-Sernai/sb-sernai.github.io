@@ -1,0 +1,24 @@
+---
+/* Žmogaus nuotrauka stačiame rėmelyje; jos neturint – to paties dydžio lentelė su inicialais. Vardas parašytas
+   greta, todėl abi – tik puošmena. */
+import type { Dydis } from '../lib/portretai.ts';
+import { inicialai } from '../lib/tekstas.ts';
+interface Props {
+  dydziai: Dydis[];
+  vardas: string;
+  pareigos: string;
+  /** Didžiausias rėmelio plotis ekrane; aukštis – 5/4 jo. */
+  plotis: number;
+  sizes: string;
+}
+const { dydziai, vardas, pareigos, plotis, sizes } = Astro.props;
+const adresas = (d: Dydis): string => `/portretai/${d.vardas}.webp`;
+const didziausias = dydziai.at(-1);
+---
+{didziausias ? (
+  <div class="portrait">
+    <img
+      src={adresas(didziausias)} srcset={dydziai.map((d) => `${adresas(d)} ${d.plotis}w`).join(', ')} sizes={sizes}
+      width={plotis} height={plotis * 1.25} alt="" decoding="async" />
+  </div>
+) : <div class="portrait portrait--initials" aria-hidden="true">{inicialai(vardas, pareigos)}</div>}

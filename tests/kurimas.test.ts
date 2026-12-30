@@ -1,13 +1,13 @@
 /* Ar svetainė susikuria su neužpildytu, nepilnu ir klaidingu turiniu */
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { promisify } from 'node:util';
 import { kurti as kurtiSvetaine } from './kurti.mjs';
 
 async function kurti(rusis: 'pilnas' | 'tuscias', aplinka: Record<string, string>): Promise<{ isvestis: string; puslapis: (k: string) => string }> {
-  const { isvestis } = await kurtiSvetaine(rusis, rusis, aplinka);
+  const { isvestis } = await kurtiSvetaine(rusis, rusis, aplinka, 'dalis');
   await promisify(execFile)(process.execPath, ['scripts/tikrinti-nuorodas.mjs', `.bandymai/${rusis}`]);
   return { isvestis, puslapis: (k) => readFileSync(`.bandymai/${rusis}/${k}index.html`, 'utf8') };
 }
@@ -24,6 +24,39 @@ function beDienos(puslapis: (k: string) => string): void {
     assert.equal(/is-now|is-next|is-today|is-past|aria-current="date"|class="day"|Šiandien,|Rytoj/.exec(beSkriptu(puslapis(k)))?.[0], undefined, k);
   }
   for (const z of ['data-siandien', 'data-isvezimas', 'data-priminimas', 'data-vanduo', 'data-savaite']) assert.match(puslapis(''), new RegExp(` ${z}[^>]*></`), z);
+}
+
+/** Bandomajame turinyje nuotraukas turi tik dalis žmonių (bandomasis-turinys.mjs, „dalis“). */
+function kontaktuNuotraukos(puslapis: (k: string) => string, isvestis: string): void {
+  const dist = '.bandymai/pilnas';
+  const html = puslapis('kontaktai/');
+  const portretai = html.match(/<div class="portrait[\s\S]*?<\/div>/g) ?? [];
+  const turinys = portretai.map((p) => (p.includes('<img') ? 'nuotrauka' : /aria-hidden="true">([^<]*)</.exec(p)?.[1]));
+  // Dingęs ir sugadintas failas – inicialai; narys be vardo praleistas; seno pavidalo narys – vardu laikomas visas tekstas
+  assert.deepEqual(turinys, ['nuotrauka', 'OV', 'S', 'nuotrauka', 'VP', 'ŠŽ', 'II', 'nuotrauka']);
+  assert.match(html, /<p class="member__name">Vardenė Pavardenienė \(pavaduotoja\)<\/p>/);
+  assert.doesNotMatch(html, /narys be vardo/);
+  for (const z of ['kontaktu-nuotraukos/dingusi.jpg', 'sugadinta.webp']) assert.ok(isvestis.includes(z), `turi įspėti: ${z}`);
+
+  const nuotraukos = portretai.filter((p) => p.includes('<img'));
+  for (const p of nuotraukos) {
+    assert.match(p, / alt(?:=""|[ >])/);
+    const [, w = '', h = ''] = / width="(\d+)" height="(\d+)"/.exec(p) ?? [];
+    assert.equal(Number(h), Number(w) * 1.25, p);
+  }
+  // Publikuojamos tik sumažintos kopijos, į kurias nurodo puslapis: be originalų, jų vardų ir nenaudojamų failų
+  const failai = (readdirSync(dist, { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/'));
+  const naudojami = new Set(nuotraukos.flatMap((p) => p.match(/portretai\/[\da-f]+-\d+\.webp/g) ?? []));
+  assert.deepEqual(failai.filter((f) => f.startsWith('portretai/')).sort(), [...naudojami].sort());
+  assert.equal(naudojami.size, 3, 'stačia – du dydžiai, maža – vienas');
+  assert.deepEqual(failai.filter((f) => /kontaktu-nuotraukos|sugadinta|niekieno/.test(f)), []);
+  const originalai = new Set(readdirSync('.bandymai/turinys-pilnas/data/kontaktu-nuotraukos').map((f) => statSync(`.bandymai/turinys-pilnas/data/kontaktu-nuotraukos/${f}`).size));
+  for (const f of failai.filter((x) => /\.(?:webp|jpe?g)$/.test(x))) assert.ok(!originalai.has(statSync(`${dist}/${f}`).size), `${f} – originalas?`);
+  // Nuotraukos – tik Kontaktuose, o viešame būklės faile nėra nei vardų, nei failų vardų
+  for (const k of ['', 'privatumas/', 'tvarkarasciai/']) assert.doesNotMatch(puslapis(k), /portretai\/|class="portrait/);
+  const busena = readFileSync(`${dist}/admin/busena.json`, 'utf8');
+  assert.doesNotMatch(busena, /Pavarden|Žukas|\.jpg|\.webp/);
+  assert.equal((JSON.parse(busena) as { kiekiai: { nuotraukos: number } }).kiekiai.nuotraukos, 9, '5 + 1 albumuose, 1 naujienoje, 2 portretai');
 }
 
 test('tuščias turinys: visur rodomos tuščios būsenos', async () => {
@@ -52,6 +85,7 @@ test('pilnas turinys: klaidingi įrašai praleidžiami su įspėjimu, kiti rodom
   assert.match(n, /srcset="[^"]+\.webp/);
   assert.doesNotMatch(puslapis('dokumentai/'), /Dokumentas be failo/);
   assert.match(puslapis('kontaktai/'), /id="rekvizitai"/);
+  kontaktuNuotraukos(puslapis, isvestis);
   assert.match(puslapis(''), /"priminimas":"Bandomasis priminimas išvakarėms\."/);
   // Sezono metu vandens grafikas neprislopintas
   assert.doesNotMatch(puslapis('tvarkarasciai/'), /Grafikas galioja laistymo sezono metu|is-off/);
