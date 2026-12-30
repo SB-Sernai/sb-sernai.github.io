@@ -1,7 +1,4 @@
-pavadinimas: Bendrijos akimirkos
-data: 2026-09-01
+pavadinimas: SVARBU
+data: 2026-12-30
 nuotraukos:
-  - nuotrauka: ./nuotraukos/pavyzdys-1.svg
-    aprasymas: Pavasario talka
-  - nuotrauka: ./nuotraukos/pavyzdys-2.svg
-    aprasymas: Bendrijos šventė
+  - nuotrauka: ./nuotraukos/screenshot_20240219_213258_facebook.webp
