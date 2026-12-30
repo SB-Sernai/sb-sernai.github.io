@@ -265,6 +265,12 @@ html:has(.lightbox[open]) { overflow: hidden; }
   /* „Uždaryti“ telpa šalia logotipo ir 320 px ekrane */
   .nav-toggle { padding-inline: var(--s-2); }
   .th-kind { flex-wrap: wrap; row-gap: 0; }
+  /* Savaitės lentoje naujo mėnesio pradžia matoma ir čia */
+  .day__month { display: block; }
+}
+/* Šalia „Ketvirtadienis“ telpa tik pats mėnesio vardas, be „mėn.“ */
+@media (max-width: 22rem) {
+  .day__month-word { display: none; }
 }
 
 /* Mygtukas, nukeltas po antrašte, neprilimpa prie jos */

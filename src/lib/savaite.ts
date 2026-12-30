@@ -124,7 +124,7 @@ export const isvezimoPriminimas = (d: LentosDuomenys, siandien: Iso): string =>
 function dienosHtml(d: Diena): string {
   const klases = ['day', d.siandien && 'is-today', d.raudona && 'is-holiday'].filter(Boolean).join(' ');
   const zyma = d.siandien ? '<span class="day__flag">Šiandien</span>'
-    : d.menuo ? `<span class="day__month">${d.menuo} mėn.</span>` : '';
+    : d.menuo ? `<span class="day__month">${d.menuo}<span class="day__month-word"> mėn.</span></span>` : '';
   const irasai = d.sventes.map((s) => `<li class="day__holiday">${html(s)}</li>`);
   if (d.vanduo !== null) {
     irasai.push(`<li class="chip ${d.vanduo ? 'chip--water' : 'chip--nowater'}"><i class="chip__dot" aria-hidden="true"></i>`

@@ -85,7 +85,7 @@ test('mėnesio pavadinimas – tik prie pirmosios dienos ir tik jei ji ne šiand
   assert.match(savaitesHtml(pirmoji), /<span class="day__num">1<\/span> <span class="day__flag">Šiandien<\/span><\/div>/);
   assert.doesNotMatch(savaitesHtml(pirmoji), /day__month/);
   assert.deepEqual(savaite(lenta(false), '2027-01-26').dienos.map((x) => x.menuo), [null, null, null, null, null, null, 'vasario']);
-  assert.match(savaitesHtml(savaite(lenta(false), '2026-07-28').dienos), /<span class="day__num">1<\/span> <span class="day__month">rugpjūčio mėn\.<\/span>/);
+  assert.match(savaitesHtml(savaite(lenta(false), '2026-07-28').dienos), /<span class="day__num">1<\/span> <span class="day__month">rugpjūčio<span class="day__month-word"> mėn\.<\/span><\/span>/);
 });
 
 test('priminimas rodomas tik išvežimo išvakarėse', () => {

@@ -51,7 +51,7 @@ test('2026-12-29–2027-01-04: penktadienis – Naujieji metai, sekmadienis raud
   assert.deepEqual(raudonos(dienos), [1, 3]);
   assert.deepEqual(dienos.map((d) => d.sventes), [[], [], [], ['Naujieji metai'], [], [], []]);
   const langeliai = savaitesHtml(dienos).split(/(?=<li class="day[ "])/);
-  assert.match(langeliai[3] ?? '', /^<li class="day is-holiday">.*>penktadienis<.*<span class="day__num">1<\/span> <span class="day__month">sausio mėn\.<\/span>.*<li class="day__holiday">Naujieji metai<\/li>/);
+  assert.match(langeliai[3] ?? '', /^<li class="day is-holiday">.*>penktadienis<.*<span class="day__num">1<\/span> <span class="day__month">sausio<span class="day__month-word"> mėn\.<\/span><\/span>.*<li class="day__holiday">Naujieji metai<\/li>/);
   // Paprastą sekmadienį – tik raudonas pavadinimas ir skaičius
   assert.match(langeliai[5] ?? '', /^<li class="day is-holiday"><div class="day__head">.*<\/div><\/li>$/);
   assert.equal(savaitesHtml(dienos).match(/<ul/g)?.length, 1);

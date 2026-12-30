@@ -386,7 +386,7 @@ const kontrastai = (page: Page, zyme: string): Promise<number[]> => page.evaluat
 const SUSIRINKIMAS = { pavadinimas: 'Visuotinis bendrijos narių susirinkimas', nuoroda: '/renginiai/', laikas: '18:00', vieta: 'Bendrijos namelis' };
 const SVENTES_LANGELIS = '.day:has(.day__holiday)';
 
-for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [993, 768], [1024, 768], [1100, 800], [1280, 800]] as const) {
+for (const [width, height] of [[320, 640], [360, 740], [390, 844], [820, 1180], [993, 768], [1024, 768], [1100, 800], [1280, 800]] as const) {
   test(`šventė, atliekos ir renginys tame pačiame langelyje: ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const rodyti = async (diena: string, f: (d: LentosDuomenys) => void): Promise<void> => {
@@ -418,15 +418,25 @@ for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [993, 768], 
     for (const diena of ['2027-01-06', '2026-12-28', '2027-02-01', '2027-12-23']) await rodyti(diena, (d) => { d.vanduo.sezonas = false; });
     await rodyti('2033-04-28', (d) => { d.vanduo.sezonas = false; d.galioja.iki = '2034-01-01'; });
     await expect(page.locator('.day__holiday')).toHaveText(['Tarptautinė darbo diena', 'Motinos diena']);
-    // Ilgiausias mėnesio pavadinimas – vienoje eilutėje (iki 360 px mėnuo nerodomas)
+    // Ilgiausias mėnesio pavadinimas – vienoje eilutėje; siauriausiuose telefonuose be „mėn.“
     await rodyti('2027-07-28', renginys('2027-07-31'));
-    if (width > 360) {
-      await expect(page.locator('.day__month')).toHaveText('rugpjūčio mėn.');
-      expect(await page.locator('.day__month').evaluate((e) => {
-        const sritis = document.createRange();
-        sritis.selectNodeContents(e);
-        return new Set([...sritis.getClientRects()].map((r) => Math.round(r.top))).size;
-      })).toBe(1);
+    const menuo = page.locator('.day__month');
+    await expect(menuo).toBeVisible();
+    expect(await menuo.evaluate((e: HTMLElement) => e.innerText)).toBe(width > 352 ? 'rugpjūčio mėn.' : 'rugpjūčio');
+    expect(await menuo.evaluate((e) => {
+      const sritis = document.createRange();
+      sritis.selectNodeContents(e);
+      return new Set([...sritis.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size;
+    })).toBe(1);
+    // Eilutėmis rodomoje lentoje mėnuo – toje pačioje eilutėje kaip skaičius ir diena, net ilgiausia („ketvirtadienis“)
+    if (width <= 992) {
+      for (const diena of ['2027-07-28', '2026-09-29', '2026-12-28']) {
+        await rodyti(diena, (d) => { d.vanduo.sezonas = false; });
+        expect.soft(await page.locator('.day__head:has(.day__month)').evaluate((e) => {
+          const [skaicius, ...kiti] = [...e.querySelectorAll('.day__num, .day__name, .day__month')].map((x) => x.getBoundingClientRect()).sort((a, b) => b.height - a.height);
+          return kiti.every((r) => r.top < skaicius!.bottom && r.bottom > skaicius!.top);
+        }), diena).toBe(true);
+      }
     }
   });
 }
