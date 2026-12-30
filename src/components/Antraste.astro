@@ -15,11 +15,12 @@ const dabar = (adresas: string): 'page' | 'true' | undefined =>
 ---
 <header class="site-header">
   <div class="wrap site-header__in">
-    <a class="brand" href="/" aria-label="Sodininkų bendrija Šernai – pagrindinis puslapis">
+    {/* Be aria-label: nuorodos vardas turi prasidėti matomu tekstu, todėl paaiškinimas – paslėptas jo tęsinys */}
+    <a class="brand" href="/">
       <span class="brand__plate" aria-hidden="true">Š</span>
       <span class="brand__text">
-        <span class="brand__kind">Sodininkų bendrija</span>
-        <span class="brand__name">Šernai</span>
+        <span class="brand__kind">Sodininkų bendrija</span>{' '}
+        <span class="brand__name">Šernai</span><span class="visually-hidden"> – pagrindinis puslapis</span>
       </span>
     </a>
     {/* Abu užrašai – vienoje vietoje, todėl mygtuko plotis nesikeičia; matomas vienas, pagal aria-expanded (papildymai.css) */}
