@@ -1,7 +1,6 @@
 sezonas_vyksta: false
 sezono_pastaba: Sezonas baigtas rugsėjo 14 d.
 dienos:
-  pirmadienis: ""
   antradienis: 10–12 val.
   treciadienis: 17–19 val.
   ketvirtadienis: 10–12 val.
@@ -11,3 +10,4 @@ dienos:
 pastabos:
   - Esant lietingam orui arba gedimams, vanduo laistymui netiekiamas.
   - Draudžiama palikinėti čiaupus atsuktus.
+  - Pradedant ir baigiant laistymo sezoną sudaryti sąlygas santechnikui prieiti prie vamzdžių.
