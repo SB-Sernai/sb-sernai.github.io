@@ -11,6 +11,6 @@ rodyti_porasteje: true
 
 **Talpinimas.** Svetainė talpinama „GitHub Pages“ paslaugoje. Paslaugos teikėjas (GitHub, Inc.) saugumo tikslais gali fiksuoti lankytojų IP adresus.
 
-**Asmens duomenys svetainėje.** Skelbiami tik bendrijos valdymo organų narių ir atsakingų asmenų kontaktai, reikalingi bendrijos veiklai.
+**Asmens duomenys svetainėje.** Skelbiami tik bendrijos valdymo organų narių ir atsakingų asmenų kontaktai, reikalingi bendrijos veiklai. Jų nuotraukos skelbiamos tik jiems sutikus.
 
 **Klausimai.** Rašykite el. paštu [sernai.valdyba@gmail.com](mailto:sernai.valdyba@gmail.com).
